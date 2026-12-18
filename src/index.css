@@ -62,8 +62,71 @@
 
 /* Strict chrome-only backdrop blur (TopBar, FloatingMiniPlayer & MobilePlayerSheet ONLY) */
 .yds-chrome-blur {
-  backdrop-filter: blur(var(--blur-chrome));
-  -webkit-backdrop-filter: blur(var(--blur-chrome));
+  backdrop-filter: blur(var(--blur-chrome)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(145%);
+}
+
+/* Three-Tier Frosted Glassmorphism System with graceful non-blur fallback */
+.glass-frosted {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    var(--glass-frosted-bg) 52%,
+    rgba(12, 12, 16, 0.76) 100%
+  );
+  border-color: var(--glass-frosted-border);
+  box-shadow:
+    var(--glass-specular),
+    0 20px 54px -24px rgba(0, 0, 0, 0.85);
+}
+
+.glass-clear {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    var(--glass-clear-bg) 100%
+  );
+  border-color: var(--glass-clear-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.glass-blurred {
+  background: var(--glass-blurred-bg);
+  border-color: var(--glass-blurred-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 80px -24px rgba(0, 0, 0, 0.92);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-frosted {
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    backdrop-filter: blur(22px) saturate(150%);
+  }
+
+  .glass-clear {
+    -webkit-backdrop-filter: blur(10px) saturate(130%);
+    backdrop-filter: blur(10px) saturate(130%);
+  }
+
+  .glass-blurred {
+    -webkit-backdrop-filter: blur(34px) saturate(135%);
+    backdrop-filter: blur(34px) saturate(135%);
+  }
+}
+
+/* Subtle atmospheric floating orb & noise overlay */
+@keyframes ariya-orb-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.04);
+  }
+}
+
+.ariya-orb-float {
+  animation: ariya-orb-float 9s ease-in-out infinite;
 }
 
 /* YDS 2.2 Segmented Group Helpers (22px outer / 5px inner / 1.5px gap) */
@@ -335,7 +398,8 @@ input[type="range"].ariya-slider::-moz-range-thumb {
   .yds-cover-enter-prev,
   .ariya-vinyl-spin,
   .ariya-reel-spin,
-  .ariya-halo-pulse {
+  .ariya-halo-pulse,
+  .ariya-orb-float {
     animation: none !important;
   }
 }

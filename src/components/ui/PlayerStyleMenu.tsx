@@ -4,7 +4,6 @@
 
 import { MoreVertical, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { t, type LocaleKey } from "../../locales/i18n";
 import { GooFilterDefs, GooSwitchIndicator } from "./GooSwitch";
 import type {
@@ -276,56 +275,53 @@ export function PlayerStyleMenu({
     </>
   );
 
-  const mobileBottomSheet =
-    typeof document !== "undefined"
-      ? createPortal(
-          <div
-            aria-hidden={!open}
-            className={`fixed inset-0 z-[60] lg:hidden transition-opacity duration-300 ${
-              open
-                ? "pointer-events-auto opacity-100"
-                : "pointer-events-none opacity-0"
-            }`}
-          >
-            {/* Clickable dimmed scrim */}
-            <div
-              onClick={() => setOpen(false)}
-              className="absolute inset-0 bg-[var(--bg-sheet-backdrop)]"
-            />
+  const mobileBottomSheet = (
+    <div
+      aria-hidden={!open}
+      className={`fixed inset-0 z-[60] lg:hidden transition-opacity duration-300 ${
+        open
+          ? "pointer-events-auto opacity-100"
+          : "pointer-events-none opacity-0"
+      }`}
+      suppressHydrationWarning
+    >
+      {/* Clickable dimmed scrim */}
+      <div
+        onClick={() => setOpen(false)}
+        className="absolute inset-0 bg-[var(--bg-sheet-backdrop)]"
+      />
 
-            {/* Floating Popup Card Sheet (side margins + all 4 corners rounded + upward slide) */}
-            <div
-              ref={mobileSheetRef}
-              role="dialog"
-              aria-modal={open}
-              aria-label={t("custom_heading")}
-              onClick={(e) => e.stopPropagation()}
-              className={`yds-no-scrollbar accent-transition absolute inset-x-3 bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] max-h-[78vh] overflow-y-auto overscroll-contain rounded-[var(--radius-artwork)] border border-[var(--border-custom-sheet)] bg-[var(--bg-custom-sheet)] px-4 pt-3 pb-4 shadow-[var(--shadow-deck)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                open
-                  ? "translate-y-0 opacity-100"
-                  : "translate-y-[115%] opacity-0"
-              }`}
-            >
-              <GooFilterDefs id={mobileFilterId} />
+      {/* Floating Popup Card Sheet (side margins + all 4 corners rounded + upward slide) */}
+      <div
+        ref={mobileSheetRef}
+        role="dialog"
+        aria-modal={open}
+        aria-label={t("custom_heading")}
+        onClick={(e) => e.stopPropagation()}
+        className={`yds-no-scrollbar accent-transition absolute inset-x-3 bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] max-h-[78vh] overflow-y-auto overscroll-contain rounded-[var(--radius-artwork)] border border-[var(--border-custom-sheet)] bg-[var(--bg-custom-sheet)] px-4 pt-3 pb-4 shadow-[var(--shadow-deck)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          open
+            ? "translate-y-0 opacity-100"
+            : "translate-y-[115%] opacity-0"
+        }`}
+      >
+        <GooFilterDefs id={mobileFilterId} />
 
-              {/* Bottom sheet grab indicator */}
-              <div className="mb-3 flex justify-center">
-                <span
-                  aria-hidden="true"
-                  className="h-1 w-10 rounded-[var(--radius-full)] bg-[var(--border-strong)]"
-                />
-              </div>
+        {/* Bottom sheet grab indicator */}
+        <div className="mb-3 flex justify-center">
+          <span
+            aria-hidden="true"
+            className="h-1 w-10 rounded-[var(--radius-full)] bg-[var(--border-strong)]"
+          />
+        </div>
 
-              <p className="px-1 pb-3 font-sans text-base font-bold tracking-tight text-[var(--text-primary)]">
-                {t("custom_heading")}
-              </p>
+        <p className="px-1 pb-3 font-sans text-base font-bold tracking-tight text-[var(--text-primary)]">
+          {t("custom_heading")}
+        </p>
 
-              {renderToggleList(mobileFilterId)}
-            </div>
-          </div>,
-          document.body
-        )
-      : null;
+        {renderToggleList(mobileFilterId)}
+      </div>
+    </div>
+  );
 
   const showTip = coachmarkVisible && !open && !coachmarkSeen;
 

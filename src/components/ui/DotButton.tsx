@@ -53,7 +53,7 @@ export function DotButton(props: DotButtonProps) {
       className: _c,
       children: _ch,
       ...anchorRest
-    } = props;
+    } = props as AnchorProps;
     return (
       <a href={href} className={classes} {...anchorRest}>
         {children}
@@ -68,7 +68,7 @@ export function DotButton(props: DotButtonProps) {
     children: _ch,
     type = "button",
     ...buttonRest
-  } = props;
+  } = props as ButtonProps;
   return (
     <button type={type} className={classes} {...buttonRest}>
       {children}

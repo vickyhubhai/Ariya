@@ -105,9 +105,16 @@
   --radius-mini-player: 28px;
   --radius-full: 9999px;
 
-  /* Strict Chrome Blur Policy (applied ONLY to TopBar, FloatingMiniPlayer & MobilePlayerSheet) */
+  /* Strict Chrome Blur Policy & Three-Tier Glassmorphism System */
   --blur-chrome: 22px;
   --blur-cover-bg: 44px;
+  --glass-frosted-bg: rgba(18, 18, 24, 0.64);
+  --glass-frosted-border: rgba(255, 255, 255, 0.14);
+  --glass-clear-bg: rgba(255, 255, 255, 0.035);
+  --glass-clear-border: rgba(255, 255, 255, 0.1);
+  --glass-blurred-bg: rgba(9, 9, 13, 0.78);
+  --glass-blurred-border: rgba(255, 255, 255, 0.12);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.11);
 
   /* Lyrics Focus Tokens */
   --lyrics-far-blur: 1.5px;
