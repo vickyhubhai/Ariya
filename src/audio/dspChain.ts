@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 export interface EqSettings {
@@ -127,6 +127,11 @@ export class DspChain {
     this.dryRightGain.gain.setTargetAtTime(dry, now, 0.04);
     this.crossLeftToRight.gain.setTargetAtTime(bleed, now, 0.04);
     this.crossRightToLeft.gain.setTargetAtTime(bleed, now, 0.04);
+  }
+
+  setVolume(volume: number): void {
+    const clamped = Math.max(0, Math.min(1, volume));
+    this.masterGain.gain.setTargetAtTime(clamped * 0.86, this.context.currentTime, 0.025);
   }
 
   dispose(): void {

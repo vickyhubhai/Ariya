@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 export interface RgbTuple {
@@ -20,7 +20,7 @@ export interface AmbientToneSet {
 const PICTURE_PX = 32;
 const SEAM_REGION_START_Y = 0.6;
 
-// Exact HSL region & boost constants ported from YumaPlayer AmbientColors.kt
+// Exact HSL region & boost constants ported from Ariya AmbientColors.kt
 const SEAM_LEFT_SAT_BOOST = 1.2;
 const SEAM_LEFT_MIN_SAT = 0.2;
 const SEAM_LEFT_MAX_SAT = 0.85;

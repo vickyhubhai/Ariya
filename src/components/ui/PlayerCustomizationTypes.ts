@@ -1,6 +1,14 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
+
+export type PlayerLook =
+  | "classic"
+  | "vinyl"
+  | "cassette"
+  | "halo"
+  | "polaroid"
+  | "minimal";
 
 export interface PlayerCustomizationState {
   isBlurBackgroundEnabled: boolean;
@@ -10,6 +18,7 @@ export interface PlayerCustomizationState {
   showCodecInfo: boolean;
   isAlbumCoverGlowEnabled: boolean;
   showInlineLyrics: boolean;
+  playerLook: PlayerLook;
 }
 
 /**
@@ -24,4 +33,5 @@ export const DEFAULT_PLAYER_CUSTOMIZATION: PlayerCustomizationState = {
   showCodecInfo: true,
   isAlbumCoverGlowEnabled: true,
   showInlineLyrics: true,
+  playerLook: "classic",
 };

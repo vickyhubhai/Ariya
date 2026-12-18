@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import { ChevronDown } from "lucide-react";
@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { t, type LocaleKey } from "../locales/i18n";
 
-const YUMA_CHIBI_IDEA_SRC = "assets/mascot/chibi-idea.png";
+const ARIYA_CHIBI_IDEA_SRC = "assets/mascot/chibi-idea.png";
 
 interface FaqItem {
   id: string;
@@ -49,8 +49,8 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
           {/* Header + Lightbulb Chibi Sticker */}
           <ScrollReveal className="flex flex-col items-center gap-6 text-center lg:col-span-4 lg:items-start lg:text-left">
             <img
-              src={YUMA_CHIBI_IDEA_SRC}
-              alt={t("yuma_chibi_idea_alt")}
+              src={ARIYA_CHIBI_IDEA_SRC}
+              alt={t("ariya_chibi_idea_alt")}
               className="mx-auto h-36 w-auto select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] lg:mx-0 lg:h-40"
             />
 

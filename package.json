@@ -1,13 +1,13 @@
 {
-  "name": "react-example",
+  "name": "ariya-web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "clean": "rm -rf .next out dist server.js",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

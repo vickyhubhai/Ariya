@@ -1,14 +1,20 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
+import { useRef } from "react";
 import { Download } from "lucide-react";
 import { DotButton } from "../components/ui/DotButton";
-import { YumaLogoMark } from "../components/ui/YumaLogoMark";
+import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
 import { t, type LocaleKey } from "../locales/i18n";
+import { useLiquidGlass } from "../utils/useLiquidGlass";
 
-export const RELEASES_URL = "https://github.com/MuwMx/YumaPlayer/releases/latest";
-export const REPO_URL = "https://github.com/MuwMx/YumaPlayer";
+export const RELEASES_URL = "https://github.com/vickyhubhai/Ariya/releases/latest";
+export const REPO_URL = "https://github.com/vickyhubhai/Ariya";
+export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.ariya.music";
+export const WEBSITE_URL = "https://ariyamusic.us.ci/";
+export const PRIVACY_URL = "https://ariyamusic.us.ci/privacy";
+export const TERMS_URL = "https://ariyamusic.us.ci/privacy";
 
 interface TopBarProps {
   onNavClick: () => void;
@@ -20,6 +26,8 @@ const NAV_ITEMS: ReadonlyArray<{
   desktopOnly?: boolean;
 }> = [
   { href: "#demo", labelKey: "nav_demo", desktopOnly: true },
+  { href: "#looks", labelKey: "nav_looks" },
+  { href: "#sound", labelKey: "nav_sound" },
   { href: "#showcase", labelKey: "nav_screens" },
   { href: "#faq", labelKey: "nav_faq" },
   { href: "#open-source", labelKey: "nav_open_source" },
@@ -38,8 +46,16 @@ function smoothScrollToHash(href: string): void {
 }
 
 export function TopBar({ onNavClick }: TopBarProps) {
+  const headerRef = useRef<HTMLElement | null>(null);
+  const liquidGlassActive = useLiquidGlass(headerRef);
+
   return (
-    <header className="yds-chrome-blur sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-chrome)]">
+    <header
+      ref={headerRef}
+      className={`sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-chrome)] ${
+        liquidGlassActive ? "ariya-liquid-glass-active" : "yds-chrome-blur"
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
         <a
           href="#top"
@@ -50,9 +66,7 @@ export function TopBar({ onNavClick }: TopBarProps) {
           }}
           className="group active:scale-[0.96] flex shrink-0 items-center gap-2.5 text-[var(--text-primary)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
         >
-          <span className="accent-transition text-[var(--accent)]">
-            <YumaLogoMark className="h-6 w-6" />
-          </span>
+          <AriyaLogoMark className="h-7 w-7" />
           <span className="font-display text-lg font-bold tracking-tight whitespace-nowrap">
             {t("brand_name")}
           </span>
@@ -81,7 +95,7 @@ export function TopBar({ onNavClick }: TopBarProps) {
           <DotButton
             variant="primary"
             size="sm"
-            href={RELEASES_URL}
+            href={PLAY_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={onNavClick}

@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import { MoreVertical, SlidersHorizontal, X } from "lucide-react";
@@ -7,10 +7,24 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { t, type LocaleKey } from "../../locales/i18n";
 import { GooFilterDefs, GooSwitchIndicator } from "./GooSwitch";
-import type { PlayerCustomizationState } from "./PlayerCustomizationTypes";
+import type {
+  PlayerCustomizationState,
+  PlayerLook,
+} from "./PlayerCustomizationTypes";
 
-const COACHMARK_SYNC_EVENT = "yuma-style-coachmark-dismissed";
+const COACHMARK_SYNC_EVENT = "ariya-style-coachmark-dismissed";
 let sessionCoachmarkDismissed = false;
+
+type BooleanCustomizationKey = Exclude<keyof PlayerCustomizationState, "playerLook">;
+
+const LOOK_OPTIONS: ReadonlyArray<{ id: PlayerLook; label: string }> = [
+  { id: "classic", label: "Classic" },
+  { id: "vinyl", label: "Vinyl" },
+  { id: "cassette", label: "Cassette" },
+  { id: "halo", label: "Halo" },
+  { id: "polaroid", label: "Polaroid" },
+  { id: "minimal", label: "Minimal" },
+];
 
 function markCoachmarkSeen(): void {
   sessionCoachmarkDismissed = true;
@@ -21,7 +35,8 @@ function markCoachmarkSeen(): void {
 
 interface PlayerStyleMenuProps {
   customization: PlayerCustomizationState;
-  onToggle: (key: keyof PlayerCustomizationState) => void;
+  onToggle: (key: BooleanCustomizationKey) => void;
+  onSelectLook?: (look: PlayerLook) => void;
   onInteract?: () => void;
   coachmarkReady?: boolean;
   stepLabel?: string;
@@ -30,7 +45,7 @@ interface PlayerStyleMenuProps {
 }
 
 interface ToggleRowConfig {
-  key: keyof PlayerCustomizationState;
+  key: BooleanCustomizationKey;
   titleKey: LocaleKey;
   subtitleOnKey: LocaleKey;
   subtitleOffKey: LocaleKey;
@@ -89,7 +104,7 @@ function getVerticalSegClass(idx: number, total: number): string {
 }
 
 /**
- * Authentic web port of YumaPlayer's CustomizationMenuContent.kt:
+ * Authentic web port of Ariya's CustomizationMenuContent.kt:
  * ⋮ button opening a YDS 2.2 segmented 6-toggle menu with Elastic GooSwitch toggles.
  * - Mobile (< lg): smooth slide-up Bottom Sheet with soft accent-tinted surface.
  * - Desktop (lg+): smooth scale+fade popover with soft accent-tinted surface.
@@ -97,6 +112,7 @@ function getVerticalSegClass(idx: number, total: number): string {
 export function PlayerStyleMenu({
   customization,
   onToggle,
+  onSelectLook,
   onInteract,
   coachmarkReady = false,
   stepLabel,
@@ -112,8 +128,8 @@ export function PlayerStyleMenu({
   const mobileSheetRef = useRef<HTMLDivElement | null>(null);
   const rawId = useId();
   const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, "");
-  const desktopFilterId = `yuma-goo-desktop-${safeId}`;
-  const mobileFilterId = `yuma-goo-mobile-${safeId}`;
+  const desktopFilterId = `ariya-goo-desktop-${safeId}`;
+  const mobileFilterId = `ariya-goo-mobile-${safeId}`;
 
   useEffect(() => {
     onOpenChange?.(open);
@@ -176,7 +192,7 @@ export function PlayerStyleMenu({
     };
   }, [open]);
 
-  const handleToggleRow = (key: keyof PlayerCustomizationState) => {
+  const handleToggleRow = (key: BooleanCustomizationKey) => {
     onInteract?.();
     navigator.vibrate?.(10);
     onToggle(key);
@@ -184,9 +200,40 @@ export function PlayerStyleMenu({
 
   const renderToggleList = (filterId: string) => (
     <>
+      {onSelectLook && (
+        <div className="mb-3 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-custom-sheet-row)] p-2.5">
+          <p className="mb-2 px-0.5 font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+            Now Playing Layout
+          </p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {LOOK_OPTIONS.map((opt) => {
+              const active = customization.playerLook === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInteract?.();
+                    onSelectLook(opt.id);
+                  }}
+                  className={`cursor-pointer rounded-full border px-2 py-1 font-mono text-[10px] transition-colors ${
+                    active
+                      ? "border-[var(--accent)] bg-[var(--accent)] font-semibold text-[var(--text-on-accent)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="yds-segment-stack">
         {TOGGLE_ROWS.map((row, idx) => {
-          const checked = customization[row.key];
+          const checked = Boolean(customization[row.key]);
           const subtitleKey = checked ? row.subtitleOnKey : row.subtitleOffKey;
 
           return (

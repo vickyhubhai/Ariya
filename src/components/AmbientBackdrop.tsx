@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import { useEffect, useRef } from "react";
@@ -9,6 +9,7 @@ export type AmbientPreset =
   | "aurora-snow"
   | "aurora-field"
   | "dot-grid"
+  | "video-canvas"
   | "off";
 
 export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
@@ -16,8 +17,11 @@ export const AMBIENT_PRESETS: readonly AmbientPreset[] = [
   "pixel-snow",
   "aurora-field",
   "dot-grid",
+  "video-canvas",
   "off",
 ] as const;
+
+const AMBIENT_VIDEO_SRC = "assets/canvas/ambient-video.mp4";
 
 interface AmbientBackdropProps {
   preset: AmbientPreset;
@@ -67,8 +71,41 @@ export function AmbientBackdrop({
   accentRevision,
 }: AmbientBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
+    if (preset !== "video-canvas") return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.defaultMuted = true;
+    video.muted = true;
+    video.playsInline = true;
+
+    const tryPlay = () => {
+      if (document.visibilityState === "hidden") {
+        video.pause();
+        return;
+      }
+      if (video.paused) {
+        void video.play().catch(() => {
+          // Retry on first user interaction if browser deferred autoplay
+        });
+      }
+    };
+
+    tryPlay();
+    document.addEventListener("visibilitychange", tryPlay);
+    window.addEventListener("pointerdown", tryPlay, { passive: true, once: true });
+    return () => {
+      document.removeEventListener("visibilitychange", tryPlay);
+      window.removeEventListener("pointerdown", tryPlay);
+      video.pause();
+    };
+  }, [preset]);
+
+  useEffect(() => {
+    if (preset === "off" || preset === "video-canvas") return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -93,11 +130,6 @@ export function AmbientBackdrop({
     };
 
     syncSize();
-
-    if (preset === "off") {
-      ctx.clearRect(0, 0, width, height);
-      return;
-    }
 
     let accentRgb = readCssRgb("--accent", { r: 225, g: 29, b: 56 });
     let inkRgb = readCssRgb("--text-primary", { r: 244, g: 244, b: 245 });
@@ -258,6 +290,47 @@ export function AmbientBackdrop({
   }, [accentRevision, preset]);
 
   if (preset === "off") return null;
+
+  if (preset === "video-canvas") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[var(--bg-canvas)]"
+      >
+        <video
+          ref={videoRef}
+          src={AMBIENT_VIDEO_SRC}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          onLoadedData={() => {
+            const v = videoRef.current;
+            if (v && v.paused && document.visibilityState !== "hidden") {
+              v.muted = true;
+              void v.play().catch(() => {});
+            }
+          }}
+          onCanPlay={() => {
+            const v = videoRef.current;
+            if (v && v.paused && document.visibilityState !== "hidden") {
+              v.muted = true;
+              void v.play().catch(() => {});
+            }
+          }}
+          className="h-full w-full scale-[1.02] object-cover opacity-70 saturate-115"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 35%, rgba(12, 8, 12, 0.12) 0%, rgba(12, 8, 12, 0.72) 92%)",
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <canvas

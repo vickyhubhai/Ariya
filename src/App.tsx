@@ -1,6 +1,8 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
+
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAudioDeck } from "./audio/useAudioDeck";
@@ -10,18 +12,26 @@ import {
 } from "./components/AmbientBackdrop";
 import { FloatingMiniPlayer } from "./components/FloatingMiniPlayer";
 import { MobilePlayerSheet } from "./components/MobilePlayerSheet";
+import { CustomCursor } from "./components/ui/CustomCursor";
 import {
   DEFAULT_PLAYER_CUSTOMIZATION,
   type PlayerCustomizationState,
+  type PlayerLook,
 } from "./components/ui/PlayerCustomizationTypes";
 import { AppShowcaseSection } from "./sections/AppShowcaseSection";
 import { DesktopPlayerSection } from "./sections/DesktopPlayerSection";
+import { DownloadPlatformSelector } from "./components/DownloadPlatformSelector";
 import { FaqSection } from "./sections/FaqSection";
 import {
   HeroDeckSection,
   type ReplayIntroShape,
 } from "./sections/HeroDeckSection";
+import {
+  PlayerLooksSection,
+  type LookPresetCard,
+} from "./sections/PlayerLooksSection";
 import { ReleaseFooterSection } from "./sections/ReleaseFooterSection";
+import { SoundEcosystemSection } from "./sections/SoundEcosystemSection";
 import { TopBar } from "./sections/TopBar";
 import { ConstellationIntro } from "./splash/ConstellationIntro";
 import type { SplashShape } from "./splash/splashConfig";
@@ -131,10 +141,42 @@ export default function App() {
   }, []);
 
   const handleToggleCustomization = useCallback(
-    (key: keyof PlayerCustomizationState) => {
+    (key: Exclude<keyof PlayerCustomizationState, "playerLook">) => {
       setCustomization((prev) => ({ ...prev, [key]: !prev[key] }));
     },
     []
+  );
+
+  const handleSelectLook = useCallback((look: PlayerLook) => {
+    setCustomization((prev) => ({
+      ...prev,
+      playerLook: look,
+      isImmersiveEnabled: false,
+    }));
+  }, []);
+
+  const handleApplyLookCard = useCallback(
+    (card: LookPresetCard) => {
+      deck.triggerClick(1.08);
+      setCustomization((prev) => ({
+        ...prev,
+        playerLook: card.look ?? prev.playerLook,
+        isImmersiveEnabled: Boolean(card.immersive),
+        showInlineLyrics: card.lyricsFocus ? true : prev.showInlineLyrics,
+      }));
+      if (typeof window !== "undefined") {
+        const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+        if (isDesktop) {
+          desktopPlayerRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        } else {
+          setMobileSheetOpen(true);
+        }
+      }
+    },
+    [deck]
   );
 
   const handleOpenMobilePlayerFromHero = useCallback(() => {
@@ -199,6 +241,8 @@ export default function App() {
         accentRevision={accentRevision}
       />
 
+      <CustomCursor />
+
       <ConstellationIntro
         active={introActive}
         shape={introShape}
@@ -227,10 +271,21 @@ export default function App() {
           tones={ambientTones}
           introActive={introActive}
           onToggleCustomization={handleToggleCustomization}
+          onSelectLook={handleSelectLook}
           onCoverColorExtracted={handleCoverColorExtracted}
         />
 
+        <PlayerLooksSection
+          activeLook={customization.playerLook}
+          isImmersive={customization.isImmersiveEnabled}
+          onApplyLook={handleApplyLookCard}
+        />
+
+        <SoundEcosystemSection onInteract={deck.triggerClick} />
+
         <AppShowcaseSection onInteract={deck.triggerClick} />
+
+        <DownloadPlatformSelector />
 
         <FaqSection onToggleItem={() => deck.triggerClick(1.04)} />
 
@@ -253,6 +308,7 @@ export default function App() {
         customization={customization}
         tones={ambientTones}
         onToggleCustomization={handleToggleCustomization}
+        onSelectLook={handleSelectLook}
         onClose={() => setMobileSheetOpen(false)}
       />
     </div>

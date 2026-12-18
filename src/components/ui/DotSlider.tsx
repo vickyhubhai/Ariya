@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 interface DotSliderProps {
@@ -46,7 +46,7 @@ export function DotSlider({
         step={step}
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="yuma-slider"
+        className="ariya-slider"
       />
     </div>
   );

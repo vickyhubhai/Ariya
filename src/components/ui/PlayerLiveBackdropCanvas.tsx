@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -34,7 +34,7 @@ interface ShownTones {
 }
 
 /**
- * 2D Canvas port of YumaPlayer's AmbientBackdrop.kt + AmbientShaderSource.
+ * 2D Canvas port of Ariya's AmbientBackdrop.kt + AmbientShaderSource.
  * Renders at 1/4 resolution (Downscale = 4) capped at 30 FPS with 1200ms
  * smooth tone crossfading and automatic pause when offscreen or hidden.
  */

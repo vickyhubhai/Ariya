@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import {
@@ -28,7 +28,7 @@ interface PlayerTransportBarProps {
 }
 
 /**
- * Authentic port of YumaPlayer's Now Playing transport controls:
+ * Authentic port of Ariya's Now Playing transport controls:
  * Shuffle — [ Prev | Luminous Circular Accent Play/Pause | Next ] — Repeat.
  */
 export function PlayerTransportBar({

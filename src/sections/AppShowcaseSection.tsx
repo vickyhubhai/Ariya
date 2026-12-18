@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -18,7 +18,7 @@ interface ShowcaseScreen {
 const SHOWCASE_SCREENS: readonly ShowcaseScreen[] = [
   {
     id: "home-hero",
-    src: "assets/screenshots/screen-1.png",
+    src: "assets/screenshots/46062.jpg",
     titleKey: "showcase_01_title",
     descKey: "showcase_01_desc",
   },
@@ -30,25 +30,25 @@ const SHOWCASE_SCREENS: readonly ShowcaseScreen[] = [
   },
   {
     id: "player-glow",
-    src: "assets/screenshots/screen-3.png",
+    src: "assets/screenshots/46064.jpg",
     titleKey: "showcase_03_title",
     descKey: "showcase_03_desc",
   },
   {
     id: "player-immersive",
-    src: "assets/screenshots/screen-4.png",
+    src: "assets/screenshots/46066.jpg",
     titleKey: "showcase_04_title",
     descKey: "showcase_04_desc",
   },
   {
     id: "better-lyrics",
-    src: "assets/screenshots/screen-5.png",
+    src: "assets/screenshots/46068.jpg",
     titleKey: "showcase_05_title",
     descKey: "showcase_05_desc",
   },
   {
     id: "live-queue",
-    src: "assets/screenshots/screen-6.png",
+    src: "assets/screenshots/46070.jpg",
     titleKey: "showcase_06_title",
     descKey: "showcase_06_desc",
   },
@@ -61,7 +61,7 @@ interface AppShowcaseSectionProps {
 }
 
 /**
- * Real 6-screen YumaPlayer Android showcase with bidirectional IntersectionObserver wave reveal:
+ * Real 6-screen Ariya Android showcase with bidirectional IntersectionObserver wave reveal:
  * - Desktop (md+): Row 1 glides up 1 -> 2 -> 3 (+90ms), Row 2 glides up 4 -> 5 -> 6 on scroll,
  *   and resets cleanly on exit so scrolling back replays the rise.
  * - Mobile (< md): Each screen glides up smoothly as it enters the viewport.

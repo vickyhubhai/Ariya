@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import { HardDrive, LocateFixed, Music2 } from "lucide-react";
@@ -205,7 +205,7 @@ interface PrecomputedLineData {
 }
 
 /**
- * YumaPlayer kinetic lyrics renderer:
+ * Ariya kinetic lyrics renderer:
  * - Identical cohesive word-level DOM layout for both active and inactive lines
  *   (zero letter splitting, zero kerning breaks, zero reflow on activation).
  * - Fixed base typography (`26px`, `1.333` line-height, bold) with `0.95 -> 1.0`
@@ -604,7 +604,7 @@ export function BetterLyricsPanel({
     syncLiveExits,
   ]);
 
-  // Apply exact anticipation offset matching YumaPlayer (`+150ms` Word / `+115ms` Line)
+  // Apply exact anticipation offset matching Ariya (`+150ms` Word / `+115ms` Line)
   const syncOffsetMs = isWordSynced
     ? TIMING.richsyncOffsetMs
     : TIMING.lineOffsetMs;
@@ -746,7 +746,7 @@ export function BetterLyricsPanel({
             onPointerCancel={() => {
               pointerDragStartYRef.current = null;
             }}
-            className="yuma-lyrics-viewport yds-no-scrollbar relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-6 pb-36"
+            className="ariya-lyrics-viewport yds-no-scrollbar relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-6 pb-36"
           >
             {timelineLines.map((line, idx) => {
               const isLive = liveSet.has(idx);
@@ -827,7 +827,7 @@ export function BetterLyricsPanel({
                     onSeek(line.timeMs / 1000);
                   }}
                   style={lineStyle}
-                  className={`yuma-lyrics-line flex w-full cursor-pointer flex-col font-sans text-[1.45rem] leading-[1.333] font-bold tracking-[-0.015em] select-none sm:text-[1.625rem] ${alignClasses}`}
+                  className={`ariya-lyrics-line flex w-full cursor-pointer flex-col font-sans text-[1.45rem] leading-[1.333] font-bold tracking-[-0.015em] select-none sm:text-[1.625rem] ${alignClasses}`}
                 >
                   {line.isInstrumental ? (
                     <InstrumentalDots

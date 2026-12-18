@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 export interface LyricLine {
@@ -18,12 +18,16 @@ export interface DemoTrack {
   id: string;
   title: string;
   artist: string;
+  albumName?: string;
   codecSpec: string;
   loudnessSpec: string;
   coverUrl?: string;
   canvasVideoUrl?: string;
   ttmlUrl?: string;
   audioUrls: readonly string[];
+  itunesTrackId?: number;
+  sourceProvider?: "local" | "apple-preview";
+  disableSynthFallback?: boolean;
   loopStartSec: number;
   loopDurationSec: number;
   lyrics: readonly LyricLine[];
@@ -52,7 +56,6 @@ const BUILTIN_TRACKS: readonly DemoTrack[] = [
     codecSpec: "AAC · 192 kbps · STEREO",
     loudnessSpec: "-13.5 LUFS",
     coverUrl: "assets/tracks/demons_shot_cover.jpg",
-    canvasVideoUrl: "assets/tracks/demons_shot_canvas.mp4",
     ttmlUrl: "assets/tracks/demons_shot.ttml",
     audioUrls: ["assets/tracks/demons_shot.m4a"],
     loopStartSec: 0,
@@ -140,56 +143,86 @@ const BUILTIN_TRACKS: readonly DemoTrack[] = [
       cutoffHz: 980,
     },
   },
+  {
+    id: "metamorphosis",
+    title: "METAMORPHOSIS",
+    artist: "INTERWORLD",
+    albumName: "METAMORPHOSIS - Single",
+    codecSpec: "AAC · ~279 kbps · 30s PREVIEW",
+    loudnessSpec: "44.1 kHz · APPLE MUSIC",
+    coverUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/f8/11/27/f8112775-b320-2f77-b5de-a2d2139c0237/689690360221.jpg/600x600bb.jpg",
+    audioUrls: [
+      "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/94/ce/7d/94ce7d52-4732-896c-4d09-866d116755eb/mzaf_16702756641712523922.plus.aac.p.m4a",
+    ],
+    itunesTrackId: 1610017784,
+    sourceProvider: "apple-preview",
+    disableSynthFallback: true,
+    loopStartSec: 0,
+    loopDurationSec: 30,
+    lyrics: [],
+    synthPreset: DEFAULT_SYNTH_PRESET,
+  },
+  {
+    id: "murder-in-my-mind",
+    title: "Murder In My Mind",
+    artist: "Kordhell",
+    albumName: "Murder In My Mind - Single",
+    codecSpec: "AAC · ~271 kbps · 30s PREVIEW",
+    loudnessSpec: "44.1 kHz · APPLE MUSIC",
+    coverUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/5b/68/20/5b682007-36fb-0b26-633c-531d36f1cc67/196626290502.jpg/600x600bb.jpg",
+    audioUrls: [
+      "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/2f/18/9c/2f189c77-781c-ce1a-f07e-33ea93181e94/mzaf_4723051846735525688.plus.aac.p.m4a",
+    ],
+    itunesTrackId: 1604263038,
+    sourceProvider: "apple-preview",
+    disableSynthFallback: true,
+    loopStartSec: 0,
+    loopDurationSec: 30,
+    lyrics: [],
+    synthPreset: DEFAULT_SYNTH_PRESET,
+  },
+  {
+    id: "neon-blade",
+    title: "NEON BLADE",
+    artist: "MoonDeity",
+    albumName: "NEON BLADE - Single",
+    codecSpec: "AAC · ~269 kbps · 30s PREVIEW",
+    loudnessSpec: "44.1 kHz · APPLE MUSIC",
+    coverUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/af/87/1e/af871ead-b35e-31c2-46bc-820ab014ab68/7316215313433.jpg/600x600bb.jpg",
+    audioUrls: [
+      "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/40/59/e0/4059e0ff-c2a4-7c8b-41c6-00c7ee3b7579/mzaf_6565042906784657415.plus.aac.p.m4a",
+    ],
+    itunesTrackId: 1627535463,
+    sourceProvider: "apple-preview",
+    disableSynthFallback: true,
+    loopStartSec: 0,
+    loopDurationSec: 30,
+    lyrics: [],
+    synthPreset: DEFAULT_SYNTH_PRESET,
+  },
+  {
+    id: "memory-reboot",
+    title: "Memory Reboot",
+    artist: "VØJ, Narvent",
+    albumName: "Memory Reboot - Single",
+    codecSpec: "AAC · ~263 kbps · 30s PREVIEW",
+    loudnessSpec: "44.1 kHz · APPLE MUSIC",
+    coverUrl:
+      "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/a7/ae/ac/a7aeace8-8bcc-700d-44d4-e2983248c054/197187819003.jpg/600x600bb.jpg",
+    audioUrls: [
+      "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6d/98/20/6d9820e4-4453-20c4-3706-8407511183cc/mzaf_17555219195355900917.plus.aac.p.m4a",
+    ],
+    itunesTrackId: 1663317235,
+    sourceProvider: "apple-preview",
+    disableSynthFallback: true,
+    loopStartSec: 0,
+    loopDurationSec: 30.02,
+    lyrics: [],
+    synthPreset: DEFAULT_SYNTH_PRESET,
+  },
 ];
 
-// Dynamically discover any extra local tracks & matching cover art placed in src/assets/tracks/
-const discoveredAudio = import.meta.glob<string>(
-  "/src/assets/tracks/*.{mp3,ogg,opus,wav,flac}",
-  { eager: true, import: "default" }
-);
-
-const discoveredCovers = import.meta.glob<string>(
-  "/src/assets/tracks/*.{png,jpg,jpeg,webp}",
-  { eager: true, import: "default" }
-);
-
-function basenameWithoutExt(path: string): string {
-  const file = path.split("/").pop() ?? path;
-  return file.replace(/\.[^.]+$/, "");
-}
-
-function buildDynamicCatalog(): readonly DemoTrack[] {
-  const coverByStem = new Map<string, string>();
-  for (const [path, url] of Object.entries(discoveredCovers)) {
-    coverByStem.set(basenameWithoutExt(path).toLowerCase(), url);
-  }
-
-  const extraTracks: DemoTrack[] = Object.entries(discoveredAudio).map(
-    ([path, url], idx) => {
-      const stem = basenameWithoutExt(path);
-      const parts = stem.split(" - ");
-      const title = (parts[0] ?? stem).replace(/_/g, " ").trim();
-      const artist = (parts[1] ?? "Local Library").replace(/_/g, " ").trim();
-      const ext = path.split(".").pop()?.toUpperCase() ?? "AUDIO";
-      const coverUrl = coverByStem.get(stem.toLowerCase());
-
-      return {
-        id: `custom-${idx + 1}`,
-        title,
-        artist,
-        codecSpec: `${ext} · LOCAL · STEREO`,
-        loudnessSpec: "-14.0 LUFS",
-        coverUrl,
-        audioUrls: [url],
-        loopStartSec: 0,
-        loopDurationSec: 40,
-        lyrics: [],
-        synthPreset: DEFAULT_SYNTH_PRESET,
-      };
-    }
-  );
-
-  return [...BUILTIN_TRACKS, ...extraTracks];
-}
-
-export const DEMO_TRACKS: readonly DemoTrack[] = buildDynamicCatalog();
+export const DEMO_TRACKS: readonly DemoTrack[] = BUILTIN_TRACKS;

@@ -1,10 +1,11 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import {
   AudioLines,
   Blend,
+  Keyboard,
   ListMusic,
   MessageSquareQuote,
   Plus,
@@ -22,18 +23,26 @@ import {
   type RefObject,
 } from "react";
 import type { AudioDeckState } from "../audio/useAudioDeck";
+import { AudioToolsPopover } from "../components/ui/AudioToolsPopover";
 import { BetterLyricsPanel } from "../components/ui/BetterLyricsPanel";
 import { DotMatrixCanvas } from "../components/ui/DotMatrixCanvas";
+import { KeyboardShortcutsModal } from "../components/ui/KeyboardShortcutsModal";
 import { PlayerBackgroundLayer } from "../components/ui/PlayerBackgroundLayer";
-import type { PlayerCustomizationState } from "../components/ui/PlayerCustomizationTypes";
+import type {
+  PlayerCustomizationState,
+  PlayerLook,
+} from "../components/ui/PlayerCustomizationTypes";
 import { PlayerStyleMenu } from "../components/ui/PlayerStyleMenu";
 import { PlayerTransportBar } from "../components/ui/PlayerTransportBar";
 import { StardustSeekbar } from "../components/ui/StardustSeekbar";
 import { TrackArtwork } from "../components/ui/TrackArtwork";
 import { t } from "../locales/i18n";
 import type { AmbientToneSet } from "../utils/extractAmbientTones";
+import { usePlayerShortcuts } from "../utils/usePlayerShortcuts";
+import { useSleepTimer } from "../utils/useSleepTimer";
 
 type DesktopRightPanel = "lyrics" | "queue";
+type BooleanCustomizationKey = Exclude<keyof PlayerCustomizationState, "playerLook">;
 
 interface DesktopPlayerSectionProps {
   sectionRef: RefObject<HTMLElement | null>;
@@ -42,7 +51,8 @@ interface DesktopPlayerSectionProps {
   customization: PlayerCustomizationState;
   tones: AmbientToneSet;
   introActive: boolean;
-  onToggleCustomization: (key: keyof PlayerCustomizationState) => void;
+  onToggleCustomization: (key: BooleanCustomizationKey) => void;
+  onSelectLook: (look: PlayerLook) => void;
   onCoverColorExtracted: (color: string | null) => void;
 }
 
@@ -58,10 +68,12 @@ export function DesktopPlayerSection({
   tones,
   introActive,
   onToggleCustomization,
+  onSelectLook,
   onCoverColorExtracted,
 }: DesktopPlayerSectionProps) {
   const [rightPanel, setRightPanel] = useState<DesktopRightPanel>("lyrics");
   const [queueOpenWhenLyricsOff, setQueueOpenWhenLyricsOff] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [sandboxNotice, setSandboxNotice] = useState<string | null>(null);
   const [isPlayerVisible, setIsPlayerVisible] = useState(true);
@@ -136,7 +148,35 @@ export function DesktopPlayerSection({
     isAlbumCoverGlowEnabled,
     showCodecInfo,
     showInlineLyrics,
+    playerLook,
   } = customization;
+
+  const pauseIfPlaying = useCallback(() => {
+    if (deck.isPlaying) {
+      deck.togglePlay();
+    }
+  }, [deck]);
+
+  const sleepTimer = useSleepTimer(
+    activeTrack.id,
+    deck.isPlaying,
+    pauseIfPlaying
+  );
+
+  const handleToggleLyricsPanel = useCallback(() => {
+    if (showInlineLyrics) {
+      setRightPanel((prev) => (prev === "queue" ? "lyrics" : "queue"));
+    } else {
+      setQueueOpenWhenLyricsOff((prev) => !prev);
+    }
+  }, [showInlineLyrics]);
+
+  usePlayerShortcuts({
+    deck,
+    introActive,
+    onToggleLyricsPanel: handleToggleLyricsPanel,
+    onToggleShortcutsHelp: () => setShortcutsOpen((v) => !v),
+  });
 
   const isQueueActive = showInlineLyrics
     ? rightPanel === "queue"
@@ -409,9 +449,25 @@ export function DesktopPlayerSection({
                   <span>{t("deck_crossfade")}</span>
                 </button>
 
+                <AudioToolsPopover deck={deck} sleepTimer={sleepTimer} />
+
+                <button
+                  type="button"
+                  aria-label="Keyboard shortcuts (?)"
+                  title="Keyboard shortcuts (?)"
+                  onClick={() => {
+                    deck.triggerClick(1.04);
+                    setShortcutsOpen(true);
+                  }}
+                  className="active:scale-[0.95] flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-full)] border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                >
+                  <Keyboard className="h-4 w-4" aria-hidden="true" />
+                </button>
+
                 <PlayerStyleMenu
                   customization={customization}
                   onToggle={onToggleCustomization}
+                  onSelectLook={onSelectLook}
                   onInteract={() => deck.triggerClick(1.06)}
                   coachmarkReady={desktopCoachmarkReady}
                   stepLabel={t("coachmark_step_1")}
@@ -421,14 +477,23 @@ export function DesktopPlayerSection({
               </div>
             </div>
 
-            {/* Quiet inline notice for 5-track cap or unsupported files */}
-            {sandboxNotice && (
+            {/* Quiet inline notice for 5-track cap, unsupported files, or unavailable audio */}
+            {(sandboxNotice || deck.playbackError) && (
               <div
                 role="status"
                 aria-live="polite"
-                className="border-b border-[var(--accent-border)] bg-[var(--bg-canvas)]/85 px-6 py-2 text-center font-sans text-xs font-medium text-[var(--text-primary)]"
+                className="flex flex-wrap items-center justify-center gap-2 border-b border-[var(--accent-border)] bg-[var(--bg-canvas)]/85 px-6 py-2 text-center font-sans text-xs font-medium text-[var(--text-primary)]"
               >
-                {sandboxNotice}
+                <span>{deck.playbackError ?? sandboxNotice}</span>
+                {deck.playbackError && (
+                  <button
+                    type="button"
+                    onClick={deck.retryTrack}
+                    className="cursor-pointer rounded-[var(--radius-full)] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[var(--accent-luminous)] uppercase transition-colors hover:bg-[var(--accent)] hover:text-[var(--text-on-accent)]"
+                  >
+                    Retry
+                  </button>
+                )}
               </div>
             )}
 
@@ -478,6 +543,7 @@ export function DesktopPlayerSection({
                       running={isPlayerVisible}
                       alt={activeTrack.title}
                       size="xl"
+                      playerLook={playerLook}
                       trackKey={activeTrack.id}
                       slideDirection={slideDirection}
                       glowEnabled={isAlbumCoverGlowEnabled}
@@ -515,7 +581,7 @@ export function DesktopPlayerSection({
                   onScrubClick={deck.triggerClick}
                 />
 
-                {/* Authentic YumaPlayer Custom Transport Bar */}
+                {/* Authentic Ariya Custom Transport Bar */}
                 <PlayerTransportBar
                   isPlaying={deck.isPlaying}
                   isLoading={deck.isLoading}
@@ -716,6 +782,10 @@ export function DesktopPlayerSection({
           </div>
         </div>
       </div>
+      <KeyboardShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
     </section>
   );
 }

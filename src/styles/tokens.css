@@ -1,6 +1,6 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
- * YDS 2.2 Design Tokens — single source of truth for colors, radii, gaps, blur, and motion.
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya Design Tokens — single source of truth for colors, radii, gaps, blur, and motion.
  */
 
 :root {
@@ -58,12 +58,12 @@
   --text-on-accent: #fafafa;
 
   /* Default Fallback Accent (updated dynamically from active cover via extractDominantColor) */
-  --accent-default: #e11d48;
+  --accent-default: #a855f7;
   --accent: var(--accent-default);
-  --accent-luminous: color-mix(in srgb, var(--accent) 48%, #ffffff);
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
-  --accent-border: color-mix(in srgb, var(--accent) 44%, transparent);
-  --accent-glow: color-mix(in srgb, var(--accent) 28%, transparent);
+  --accent-luminous: color-mix(in srgb, var(--accent) 55%, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 48%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent) 32%, transparent);
   --accent-immersive-top: color-mix(in srgb, var(--accent) 34%, var(--bg-canvas));
   --accent-immersive-mid: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
 

@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 @import "tailwindcss";
@@ -110,15 +110,15 @@
     var(--radius-segment-outer) var(--radius-segment-inner);
 }
 
-/* Frameless bottom + side edge fade for Yuma Hero portrait (with Safari/iOS WebKit composite prefix) */
+/* Frameless 4-edge fade for Hero portrait (with Safari/iOS WebKit composite prefix) */
 .yds-portrait-fade {
   -webkit-mask-image:
-    linear-gradient(to bottom, black 58%, transparent 100%),
-    linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+    linear-gradient(to bottom, transparent 0%, black 10%, black 72%, transparent 100%),
+    linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to bottom, black 58%, transparent 100%),
-    linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+    linear-gradient(to bottom, transparent 0%, black 10%, black 72%, transparent 100%),
+    linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
   mask-composite: intersect;
 }
 
@@ -169,8 +169,8 @@
   }
 }
 
-/* YumaPlayer lyrics viewport fade (topEdgeFadeDp = 40px, bottomEdgeFadeDp = 56px) */
-.yuma-lyrics-viewport {
+/* Ariya lyrics viewport fade (topEdgeFadeDp = 40px, bottomEdgeFadeDp = 56px) */
+.ariya-lyrics-viewport {
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0px,
@@ -188,7 +188,7 @@
 }
 
 /* MotionTokens: scaleSecs = 0.166s, opacityTransitionSecs = 0.2s, blurTransitionSecs = 0.2s */
-.yuma-lyrics-line {
+  .ariya-lyrics-line {
   transition:
     transform 166ms cubic-bezier(0.25, 0.1, 0.25, 1),
     opacity 200ms cubic-bezier(0.25, 0.1, 0.25, 1),
@@ -196,13 +196,13 @@
   will-change: transform, opacity, filter;
 }
 
-.yuma-lyrics-line:hover {
+.ariya-lyrics-line:hover {
   filter: blur(0px) !important;
   opacity: 1 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yuma-lyrics-line {
+.ariya-lyrics-line {
     transition: none;
   }
 }
@@ -248,7 +248,7 @@
 }
 
 /* Tactile YDS 2.2 range slider */
-input[type="range"].yuma-slider {
+input[type="range"].ariya-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
@@ -259,7 +259,7 @@ input[type="range"].yuma-slider {
   cursor: pointer;
 }
 
-input[type="range"].yuma-slider::-webkit-slider-thumb {
+input[type="range"].ariya-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 14px;
@@ -273,11 +273,11 @@ input[type="range"].yuma-slider::-webkit-slider-thumb {
     background-color var(--transition-accent);
 }
 
-input[type="range"].yuma-slider::-webkit-slider-thumb:hover {
+input[type="range"].ariya-slider::-webkit-slider-thumb:hover {
   transform: scale(1.18);
 }
 
-input[type="range"].yuma-slider::-moz-range-thumb {
+input[type="range"].ariya-slider::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: var(--radius-full);
@@ -289,13 +289,53 @@ input[type="range"].yuma-slider::-moz-range-thumb {
     background-color var(--transition-accent);
 }
 
+@keyframes ariya-vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ariya-vinyl-spin {
+  animation: ariya-vinyl-spin 16s linear infinite;
+}
+
+.ariya-reel-spin {
+  animation: ariya-vinyl-spin 4.5s linear infinite;
+}
+
+@keyframes ariya-halo-pulse {
+  0%, 100% {
+    transform: scale(0.98);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+.ariya-halo-pulse {
+  animation: ariya-halo-pulse 3.2s ease-in-out infinite;
+}
+
+.ariya-liquid-glass-active {
+  -webkit-backdrop-filter: url(#ariya-liquid-glass) blur(12px);
+  backdrop-filter: url(#ariya-liquid-glass) blur(12px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
   .yds-cover-enter-next,
-  .yds-cover-enter-prev {
-    animation: none;
+  .yds-cover-enter-prev,
+  .ariya-vinyl-spin,
+  .ariya-reel-spin,
+  .ariya-halo-pulse {
+    animation: none !important;
   }
 }

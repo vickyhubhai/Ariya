@@ -1,7 +1,8 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
+import { useRef } from "react";
 import { Download, Github, Pause, Play, Sparkles } from "lucide-react";
 import {
   AMBIENT_PRESETS,
@@ -11,9 +12,14 @@ import { DotButton } from "../components/ui/DotButton";
 import { MagneticButton } from "../components/ui/MagneticButton";
 import { t, type LocaleKey } from "../locales/i18n";
 import type { SplashShape } from "../splash/splashConfig";
-import { RELEASES_URL, REPO_URL } from "./TopBar";
+import { useTilt3d } from "../utils/useTilt3d";
+import {
+  RELEASES_URL,
+  REPO_URL,
+  PLAY_STORE_URL,
+} from "./TopBar";
 
-const YUMA_PORTRAIT_SRC = "assets/mascot/hero-portrait.png";
+const ARIYA_PORTRAIT_SRC = "assets/mascot/spiderman-in-m-town.jpg";
 
 export type ReplayIntroShape = SplashShape;
 
@@ -40,6 +46,7 @@ const PRESET_LABELS: Record<AmbientPreset, LocaleKey> = {
   "pixel-snow": "canvas_preset_pixel_snow",
   "aurora-field": "canvas_preset_aurora_field",
   "dot-grid": "canvas_preset_dot_grid",
+  "video-canvas": "canvas_preset_video",
   off: "canvas_preset_off",
 };
 
@@ -65,6 +72,10 @@ export function HeroDeckSection({
   onOpenMobilePlayer,
   onActionClick,
 }: HeroDeckSectionProps) {
+  const portraitCardRef = useRef<HTMLDivElement | null>(null);
+  const portraitSheenRef = useRef<HTMLDivElement | null>(null);
+  useTilt3d(portraitCardRef, { maxDeg: 9, sheenRef: portraitSheenRef });
+
   return (
     <section className="relative z-10">
       <div className="mx-auto max-w-7xl px-5 pt-10 pb-14 sm:px-8 lg:pt-14 lg:pb-18">
@@ -89,7 +100,7 @@ export function HeroDeckSection({
 
             <div className="flex flex-wrap items-center gap-3">
               <MagneticButton
-                href={RELEASES_URL}
+                href={PLAY_STORE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => onActionClick(1.12)}
@@ -135,7 +146,7 @@ export function HeroDeckSection({
               </DotButton>
             </div>
 
-            {/* Yuma Canvas Preset & Constellation Replay Controls (YDS Morphing Pills) */}
+            {/* Ariya Canvas Preset & Constellation Replay Controls (YDS Morphing Pills) */}
             <div className="flex flex-col gap-3.5 border-t border-[var(--border-hairline)] pt-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <span className="font-mono text-[11px] tracking-wider text-[var(--text-muted)] uppercase">
@@ -216,8 +227,11 @@ export function HeroDeckSection({
             </div>
           </div>
 
-          {/* Frameless Yuma Portrait — cropped above PNG empty band + soft bottom & side edge mask fade */}
-          <div className="relative mx-auto flex w-full max-w-[300px] items-end justify-center sm:max-w-[340px] lg:col-span-5 lg:max-w-[400px]">
+          {/* Frameless Hero Portrait with interactive 3D tilt + specular sheen */}
+          <div
+            ref={portraitCardRef}
+            className="relative mx-auto flex w-full max-w-[300px] items-end justify-center will-change-transform sm:max-w-[340px] lg:col-span-5 lg:max-w-[400px]"
+          >
             <div
               aria-hidden="true"
               className="accent-transition pointer-events-none absolute inset-0 rounded-[var(--radius-full)] opacity-45"
@@ -226,15 +240,48 @@ export function HeroDeckSection({
                   "radial-gradient(circle at 50% 44%, var(--accent-glow) 0%, transparent 68%)",
               }}
             />
-            <div className="yds-portrait-fade relative z-10 aspect-[10/9] w-full overflow-hidden">
+            <div className="yds-portrait-fade relative z-10 aspect-square w-full overflow-hidden">
               <img
-                src={YUMA_PORTRAIT_SRC}
-                alt={t("yuma_portrait_alt")}
-                className="block h-full w-full select-none object-cover object-top"
+                src={ARIYA_PORTRAIT_SRC}
+                alt={t("ariya_portrait_alt")}
+                className="block h-full w-full select-none object-cover object-center"
+              />
+              <div
+                ref={portraitSheenRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-1/4 opacity-0 transition-opacity duration-300"
+                style={{
+                  background:
+                    "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.22) 0%, transparent 56%)",
+                }}
               />
             </div>
           </div>
         </div>
+
+        {/* OpenTune-inspired multi-platform availability strip */}
+        <ul
+          aria-label="Supported platforms"
+          className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 border-y border-[var(--border-hairline)] py-3.5 font-mono text-xs text-[var(--text-muted)] lg:justify-between"
+        >
+          <li>
+            <strong className="font-semibold text-[var(--text-primary)]">Android</strong> phones
+          </li>
+          <li>
+            <strong className="font-semibold text-[var(--text-primary)]">Android TV</strong> &amp; Google TV
+          </li>
+          <li>
+            <strong className="font-semibold text-[var(--text-primary)]">Windows</strong> ·{" "}
+            <strong className="font-semibold text-[var(--text-primary)]">macOS</strong> ·{" "}
+            <strong className="font-semibold text-[var(--text-primary)]">Linux</strong>
+          </li>
+          <li>
+            <strong className="font-semibold text-[var(--text-primary)]">Web</strong> live player
+          </li>
+          <li>
+            <strong className="font-semibold text-[var(--text-primary)]">Lossless</strong> add-ons
+          </li>
+        </ul>
       </div>
     </section>
   );

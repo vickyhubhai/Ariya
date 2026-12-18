@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import {
@@ -33,13 +33,17 @@ import type { AmbientToneSet } from "../utils/extractAmbientTones";
 import { BetterLyricsPanel } from "./ui/BetterLyricsPanel";
 import { getInlineLyricSplit, useTrackLyrics } from "./ui/betterLyricsData";
 import { PlayerBackgroundLayer } from "./ui/PlayerBackgroundLayer";
-import type { PlayerCustomizationState } from "./ui/PlayerCustomizationTypes";
+import type {
+  PlayerCustomizationState,
+  PlayerLook,
+} from "./ui/PlayerCustomizationTypes";
 import { PlayerStyleMenu } from "./ui/PlayerStyleMenu";
 import { PlayerTransportBar } from "./ui/PlayerTransportBar";
 import { StardustSeekbar } from "./ui/StardustSeekbar";
 import { TrackArtwork } from "./ui/TrackArtwork";
 
 type SheetView = "player" | "lyrics" | "queue";
+type BooleanCustomizationKey = Exclude<keyof PlayerCustomizationState, "playerLook">;
 
 interface MobilePlayerSheetProps {
   open: boolean;
@@ -47,7 +51,8 @@ interface MobilePlayerSheetProps {
   slideDirection: 1 | -1;
   customization: PlayerCustomizationState;
   tones: AmbientToneSet;
-  onToggleCustomization: (key: keyof PlayerCustomizationState) => void;
+  onToggleCustomization: (key: BooleanCustomizationKey) => void;
+  onSelectLook: (look: PlayerLook) => void;
   onClose: () => void;
 }
 
@@ -58,6 +63,7 @@ export function MobilePlayerSheet({
   customization,
   tones,
   onToggleCustomization,
+  onSelectLook,
   onClose,
 }: MobilePlayerSheetProps) {
   const [activeView, setActiveView] = useState<SheetView>("player");
@@ -241,6 +247,7 @@ export function MobilePlayerSheet({
           <PlayerStyleMenu
             customization={customization}
             onToggle={onToggleCustomization}
+            onSelectLook={onSelectLook}
             onInteract={() => deck.triggerClick(1.06)}
             coachmarkReady={open}
           />
@@ -265,6 +272,7 @@ export function MobilePlayerSheet({
                   running={open && activeView === "player"}
                   alt={activeTrack.title}
                   size="mobile-lg"
+                  playerLook={customization.playerLook}
                   trackKey={activeTrack.id}
                   slideDirection={slideDirection}
                   glowEnabled={isAlbumCoverGlowEnabled}
@@ -272,7 +280,7 @@ export function MobilePlayerSheet({
               )}
             </div>
 
-            {/* Lower Controls Stack matching YumaPlayer Android screenshot */}
+            {/* Lower Controls Stack matching Ariya Android screenshot */}
             <div className="space-y-4">
               {/* Left-aligned inline lyrics + Title/Artist + Heart */}
               <div className="space-y-2">

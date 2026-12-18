@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import type { DemoTrack } from "./tracksCatalog";
@@ -27,34 +27,77 @@ export class LocalAudioSource {
     this.destination = destination;
   }
 
+  private async tryFetchAndDecode(url: string): Promise<AudioBuffer | null> {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const contentType = res.headers.get("content-type") ?? "";
+      if (contentType.includes("text/html")) return null;
+      const arrayBuffer = await res.arrayBuffer();
+      if (arrayBuffer.byteLength < 1024) return null;
+      const decoded = await this.context.decodeAudioData(arrayBuffer.slice(0));
+      if (decoded && decoded.duration > 1) {
+        return decoded;
+      }
+    } catch {
+      // Try next candidate URL or report unavailable
+    }
+    return null;
+  }
+
+  private async lookupFreshItunesPreview(
+    trackId: number
+  ): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `https://itunes.apple.com/lookup?id=${encodeURIComponent(String(trackId))}`
+      );
+      if (!res.ok) return null;
+      const json = (await res.json()) as {
+        results?: Array<{ previewUrl?: string }>;
+      };
+      const previewUrl = json.results?.[0]?.previewUrl;
+      return typeof previewUrl === "string" && previewUrl.length > 0
+        ? previewUrl
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   private async loadBufferForTrack(
     track: DemoTrack
   ): Promise<AudioBuffer | null> {
-    if (this.bufferCache.has(track.id)) {
-      return this.bufferCache.get(track.id) ?? null;
+    const cached = this.bufferCache.get(track.id);
+    if (cached) {
+      return cached;
+    }
+    if (this.bufferCache.has(track.id) && !track.disableSynthFallback) {
+      return null;
     }
 
     for (const url of track.audioUrls) {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const contentType = res.headers.get("content-type") ?? "";
-        if (contentType.includes("text/html")) continue;
-        const arrayBuffer = await res.arrayBuffer();
-        if (arrayBuffer.byteLength < 1024) continue;
-        const decoded = await this.context.decodeAudioData(
-          arrayBuffer.slice(0)
-        );
-        if (decoded && decoded.duration > 1) {
-          this.bufferCache.set(track.id, decoded);
-          return decoded;
-        }
-      } catch {
-        // Try next candidate URL or fall through to warmSynthEngine
+      const decoded = await this.tryFetchAndDecode(url);
+      if (decoded) {
+        this.bufferCache.set(track.id, decoded);
+        return decoded;
       }
     }
 
-    this.bufferCache.set(track.id, null);
+    if (track.itunesTrackId) {
+      const freshUrl = await this.lookupFreshItunesPreview(track.itunesTrackId);
+      if (freshUrl && !track.audioUrls.includes(freshUrl)) {
+        const decoded = await this.tryFetchAndDecode(freshUrl);
+        if (decoded) {
+          this.bufferCache.set(track.id, decoded);
+          return decoded;
+        }
+      }
+    }
+
+    if (!track.disableSynthFallback) {
+      this.bufferCache.set(track.id, null);
+    }
     return null;
   }
 

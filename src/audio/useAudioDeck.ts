@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,11 +32,14 @@ export interface AudioDeckState {
   activeTrack: DemoTrack;
   isPlaying: boolean;
   isLoading: boolean;
+  playbackError: string | null;
   sourceMode: AudioSourceMode;
   currentTimeSec: number;
   durationSec: number;
   activeLyricIndex: number;
   eq: EqSettings;
+  volume: number;
+  muted: boolean;
   crossfeed: boolean;
   crossfade: boolean;
   shuffle: boolean;
@@ -44,12 +47,15 @@ export interface AudioDeckState {
   uiClicks: boolean;
   analyser: AnalyserNode | null;
   togglePlay: () => void;
+  retryTrack: () => void;
   selectTrack: (index: number) => void;
   nextTrack: () => void;
   prevTrack: () => void;
   seekTo: (timeSec: number) => void;
   setEqBand: (band: keyof EqSettings, value: number) => void;
   resetEq: () => void;
+  setVolume: (volume: number) => void;
+  toggleMute: () => void;
   toggleCrossfeed: () => void;
   toggleCrossfade: () => void;
   toggleShuffle: () => void;
@@ -79,12 +85,15 @@ export function useAudioDeck(): AudioDeckState {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [sourceMode, setSourceMode] = useState<AudioSourceMode>("local");
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
   const [durationSec, setDurationSec] = useState<number>(
     DEMO_TRACKS[0]?.loopDurationSec ?? 40
   );
   const [eq, setEq] = useState<EqSettings>(DEFAULT_EQ);
+  const [volume, setVolumeState] = useState(1);
+  const [muted, setMuted] = useState(false);
   const [crossfeed, setCrossfeed] = useState(false);
   const [crossfade, setCrossfade] = useState(true);
   const [shuffle, setShuffle] = useState(false);
@@ -136,6 +145,7 @@ export function useAudioDeck(): AudioDeckState {
       const dsp = new DspChain(ctx);
       dsp.setEq(eq);
       dsp.setCrossfeed(crossfeed);
+      dsp.setVolume(muted ? 0 : volume);
 
       audioCtxRef.current = ctx;
       dspRef.current = dsp;
@@ -147,7 +157,7 @@ export function useAudioDeck(): AudioDeckState {
     if (audioCtxRef.current.state === "suspended") {
       void audioCtxRef.current.resume();
     }
-  }, [crossfeed, eq]);
+  }, [crossfeed, eq, muted, volume]);
 
   const startPlaybackRef = useRef<
     (
@@ -202,6 +212,7 @@ export function useAudioDeck(): AudioDeckState {
       ensureEngine();
       clearAutoAdvanceTimer();
       const requestId = ++playRequestIdRef.current;
+      setPlaybackError(null);
       setIsLoading(true);
 
       const local = localRef.current;
@@ -225,6 +236,17 @@ export function useAudioDeck(): AudioDeckState {
         setSourceMode("local");
         resolvedDuration = local.getDuration();
         setDurationSec(resolvedDuration);
+      } else if (track.disableSynthFallback) {
+        local.stop(0.12);
+        synth.stop();
+        sourceModeRef.current = "local";
+        setSourceMode("local");
+        setIsLoading(false);
+        setIsPlaying(false);
+        setPlaybackError(
+          `Authorized preview audio unavailable for "${track.title}". Check your network connection and retry, or add a local audio file.`
+        );
+        return;
       } else {
         local.stop(0.12);
         synth.start(track, offsetSec, useCrossfade);
@@ -275,6 +297,7 @@ export function useAudioDeck(): AudioDeckState {
       const normalized = ((index % list.length) + list.length) % list.length;
       triggerClick(1.05);
       clearAutoAdvanceTimer();
+      setPlaybackError(null);
       setActiveIndex(normalized);
       setCurrentTimeSec(0);
       const next = list[normalized];
@@ -289,6 +312,12 @@ export function useAudioDeck(): AudioDeckState {
     },
     [clearAutoAdvanceTimer, startPlayback, triggerClick]
   );
+
+  const retryTrack = useCallback(() => {
+    triggerClick(1.08);
+    setPlaybackError(null);
+    void startPlayback(activeIndexRef.current, currentTimeSec, false);
+  }, [currentTimeSec, startPlayback, triggerClick]);
 
   const nextTrack = useCallback(() => {
     const list = tracksRef.current;
@@ -461,6 +490,22 @@ export function useAudioDeck(): AudioDeckState {
     dspRef.current?.setEq(DEFAULT_EQ);
   }, [triggerClick]);
 
+  const setVolume = useCallback((nextVolume: number) => {
+    const clamped = Math.max(0, Math.min(1, nextVolume));
+    setVolumeState(clamped);
+    if (clamped > 0) setMuted(false);
+    dspRef.current?.setVolume(clamped);
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    triggerClick(1.04);
+    setMuted((prev) => {
+      const next = !prev;
+      dspRef.current?.setVolume(next ? 0 : volume);
+      return next;
+    });
+  }, [triggerClick, volume]);
+
   const toggleCrossfeed = useCallback(() => {
     triggerClick(1.12);
     setCrossfeed((prev) => {
@@ -549,11 +594,14 @@ export function useAudioDeck(): AudioDeckState {
     activeTrack,
     isPlaying,
     isLoading,
+    playbackError,
     sourceMode,
     currentTimeSec,
     durationSec,
     activeLyricIndex,
     eq,
+    volume,
+    muted,
     crossfeed,
     crossfade,
     shuffle,
@@ -561,12 +609,15 @@ export function useAudioDeck(): AudioDeckState {
     uiClicks,
     analyser,
     togglePlay,
+    retryTrack,
     selectTrack,
     nextTrack,
     prevTrack,
     seekTo,
     setEqBand,
     resetEq,
+    setVolume,
+    toggleMute,
     toggleCrossfeed,
     toggleCrossfade,
     toggleShuffle,

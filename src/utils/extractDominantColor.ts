@@ -1,5 +1,5 @@
 /*
- * YumaPlayer (2026) | Original work by MuwMix / GPL-3.0 License
+ * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
 let hiddenSampleCanvas: HTMLCanvasElement | null = null;
@@ -28,9 +28,13 @@ export function extractDominantColor(
 
   const size = 32;
   ctx.clearRect(0, 0, size, size);
-  ctx.drawImage(source, 0, 0, size, size);
-
-  const { data } = ctx.getImageData(0, 0, size, size);
+  let data: Uint8ClampedArray;
+  try {
+    ctx.drawImage(source, 0, 0, size, size);
+    data = ctx.getImageData(0, 0, size, size).data;
+  } catch {
+    return null;
+  }
 
   let weightedR = 0;
   let weightedG = 0;
