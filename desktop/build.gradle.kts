@@ -58,6 +58,18 @@ val targetOs: String = (providers.gradleProperty("ariya.target").orNull
 val hostArch = System.getProperty("os.arch").lowercase()
 val isArm64 = hostArch == "aarch64" || hostArch == "arm64"
 
+// Explicit target architecture override (e.g. ARIYA_ARCH=aarch64 for ARM64 cross builds).
+// Defaults to the host architecture. Used for native classifiers and package labels.
+val targetArch: String =
+    (providers.gradleProperty("ariya.arch").orNull
+        ?: providers.gradleProperty("bitchord.arch").orNull
+        ?: when {
+            hostIsWindows -> if (isArm64) "arm64" else "x64"
+            hostIsLinux -> if (isArm64) "arm64" else "x64"
+            hostIsMac -> if (isArm64) "arm64" else "x64"
+            else -> error("Ariya desktop supports Linux, Windows, and macOS only")
+        }).lowercase()
+
 // Windows installer metadata requires MAJOR.MINOR.BUILD. The public version may have two parts
 // or a pre-release suffix, neither of which MSI accepts.
 val nativePackageVersion = appVersion.substringBefore('-').split('.').let { parts ->
@@ -71,8 +83,11 @@ val platformLabel = when (targetOs) {
     else -> "Linux"
 }
 
-// Windows and Linux dependencies are x86_64 only; macOS has a separate arm64 build.
-val architectureLabel = if (targetOs == "macos" && isArm64) "arm64" else "x64"
+// Windows and Linux native classifiers are x86_64 unless overridden; macOS has a separate arm64 build.
+val architectureLabel = when (targetOs) {
+    "macos" -> if (targetArch == "arm64") "arm64" else "x64"
+    else -> if (targetArch == "arm64") "arm64" else "x64"
+}
 
 /** Every package this build should have produced, with the name the release script expects. */
 val releaseStagingDir = rootProject.layout.buildDirectory.dir("release-staging")
@@ -604,6 +619,53 @@ val stageLinuxDeb by tasks.registering {
     }
 }
 
+val stageLinuxRpm by tasks.registering {
+    group = "distribution"
+    description = "Stages the RPM package under its release name."
+    dependsOn(tasks.named("packageRpm"))
+    val sourceDir = layout.buildDirectory.dir("compose/binaries/main/rpm")
+    val destinationDir = releaseStagingDir
+    val version = nativePackageVersion
+    val targetName = "$releaseStem-Linux-$architectureLabel.rpm"
+    doLast {
+        val source = sourceDir.get().asFile
+        val found = source.listFiles { file: File -> file.extension.equals("rpm", true) }
+            .orEmpty()
+            .filter { it.isFile && it.name.contains(version) }
+        check(found.size == 1) {
+            "expected one $version .rpm in $source, found ${found.size}: ${found.joinToString { it.name }}"
+        }
+        val out = File(destinationDir.get().asFile.apply { mkdirs() }, targetName)
+        found.single().copyTo(out, overwrite = true)
+        logger.lifecycle("staged: ${out.absolutePath} (${out.length()} bytes)")
+    }
+}
+
+val stageLinuxAppImage by tasks.registering {
+    group = "distribution"
+    description = "Stages the Linux AppImage using packaging/appimage.sh (skipped if appimagetool is missing)."
+    dependsOn(tasks.named("createDistributable"))
+    val destinationDir = releaseStagingDir
+    val targetName = "$releaseStem-Linux-$architectureLabel.AppImage"
+    val appImageTool = providers.gradleProperty("ariya.appimagetool").orNull
+        ?: System.getenv("ARIYA_APPIMAGETOOL")
+        ?: "appimagetool"
+    onlyIf {
+        targetOs == "linux" && findOnPath(appImageTool, verify = false) != null
+    }
+    doLast {
+        val appDir = layout.buildDirectory.dir("compose/binaries/main/app/Ariya")
+        val out = File(destinationDir.get().asFile.apply { mkdirs() }, targetName)
+        val process = ProcessBuilder(
+            "bash", rootProject.layout.projectDirectory.file("packaging/appimage.sh").asFile.absolutePath,
+            appDir.get().asFile.absolutePath, out.absolutePath, appImageTool
+        ).inheritIO().start()
+        val exit = process.waitFor()
+        check(exit == 0) { "appimage.sh exited with code $exit" }
+        logger.lifecycle("staged: ${out.absolutePath} (${out.length()} bytes)")
+    }
+}
+
 val stageLinuxTarball by tasks.registering(Tar::class) {
     group = "distribution"
     description = "Tars the jpackage app image, which carries its own runtime."
@@ -623,7 +685,7 @@ val stageRelease by tasks.registering {
     when (targetOs) {
         "windows" -> dependsOn(stageWindowsSetup, stageWindowsPortable)
         "macos" -> dependsOn(stageMacosDmg)
-        else -> dependsOn(stageLinuxDeb, stageLinuxTarball)
+        else -> dependsOn(stageLinuxDeb, stageLinuxRpm, stageLinuxTarball, stageLinuxAppImage)
     }
     val staging = releaseStagingDir
     val prefix = "$releaseStem-"
