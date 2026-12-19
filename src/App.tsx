@@ -104,6 +104,13 @@ export default function App() {
     if (stored !== "constellation") {
       setReplayShape(stored);
     }
+    // The user explicitly chose this logo before, so play it on refresh
+    // even under reduced-motion. Also re-activate: on reduced-motion
+    // devices the intro's own effect already dismissed itself (child
+    // effects run before this parent effect), which would otherwise
+    // leave the restored shape with no visible intro.
+    setIntroForced(true);
+    setIntroActive(true);
   }, []);
   const [accentRevision, setAccentRevision] = useState("default");
   const [showDesktopMiniPlayer, setShowDesktopMiniPlayer] = useState(false);
