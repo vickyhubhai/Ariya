@@ -74,11 +74,9 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
   const [revealed, setRevealed] = useState<boolean[]>(() =>
     SHOWCASE_SCREENS.map(() => false)
   );
-  const [isGridLayout, setIsGridLayout] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(min-width: 768px)").matches
-      : true
-  );
+  // Start at the server-rendered value (true) so hydration matches;
+  // the effect below syncs the real viewport width right after mount.
+  const [isGridLayout, setIsGridLayout] = useState(true);
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {

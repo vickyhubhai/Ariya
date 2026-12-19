@@ -44,30 +44,38 @@ function extractReleaseNotes(body: unknown): string[] {
     .slice(0, 4);
 }
 
-export function useGithubStats(): GithubStats {
-  const [stats, setStats] = useState<GithubStats>(() => {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return EMPTY_STATS;
-      const parsed = JSON.parse(raw);
-      if (Date.now() - parsed.ts < CACHE_TTL_MS) {
-        return {
-          stars: parsed.stars ?? null,
-          downloads: parsed.downloads ?? null,
-          latestTag: parsed.latestTag ?? null,
-          latestReleaseName: parsed.latestReleaseName ?? null,
-          latestPublishedAt: parsed.latestPublishedAt ?? null,
-          latestNotes: Array.isArray(parsed.latestNotes) ? parsed.latestNotes : [],
-          latestApkSizeLabel: parsed.latestApkSizeLabel ?? null,
-        };
-      }
-    } catch {
-      // Ignore cache read error
+function readCachedStats(): GithubStats {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return EMPTY_STATS;
+    const parsed = JSON.parse(raw);
+    if (Date.now() - parsed.ts < CACHE_TTL_MS) {
+      return {
+        stars: parsed.stars ?? null,
+        downloads: parsed.downloads ?? null,
+        latestTag: parsed.latestTag ?? null,
+        latestReleaseName: parsed.latestReleaseName ?? null,
+        latestPublishedAt: parsed.latestPublishedAt ?? null,
+        latestNotes: Array.isArray(parsed.latestNotes) ? parsed.latestNotes : [],
+        latestApkSizeLabel: parsed.latestApkSizeLabel ?? null,
+      };
     }
-    return EMPTY_STATS;
-  });
+  } catch {
+    // Ignore cache read error
+  }
+  return EMPTY_STATS;
+}
+
+export function useGithubStats(): GithubStats {
+  // Start empty so SSR HTML and the first client render match exactly.
+  // Seeding from localStorage in the initializer made the client's first
+  // paint render cached stat pills the server never rendered (hydration
+  // mismatch). The cache is applied after mount in the effect below.
+  const [stats, setStats] = useState<GithubStats>(EMPTY_STATS);
 
   useEffect(() => {
+    setStats(readCachedStats());
+
     let cancelled = false;
     async function load() {
       try {
