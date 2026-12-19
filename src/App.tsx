@@ -44,6 +44,33 @@ import {
 } from "./utils/extractAmbientTones";
 import { applyDynamicAccent } from "./utils/extractDominantColor";
 
+const INTRO_SHAPE_STORAGE_KEY = "ariya_intro_shape_v1";
+const VALID_INTRO_SHAPES: readonly SplashShape[] = [
+  "wave",
+  "lightning",
+  "constellation",
+] as const;
+
+function loadStoredIntroShape(): SplashShape | null {
+  try {
+    const raw = localStorage.getItem(INTRO_SHAPE_STORAGE_KEY);
+    if (raw && (VALID_INTRO_SHAPES as readonly string[]).includes(raw)) {
+      return raw as SplashShape;
+    }
+  } catch {
+    // Storage unavailable — fall back to defaults
+  }
+  return null;
+}
+
+function storeIntroShape(shape: SplashShape): void {
+  try {
+    localStorage.setItem(INTRO_SHAPE_STORAGE_KEY, shape);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export default function App() {
   const deck = useAudioDeck();
   const desktopPlayerRef = useRef<HTMLElement | null>(null);
@@ -66,6 +93,18 @@ export default function App() {
     DEFAULT_AMBIENT_TONES
   );
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+
+  // Restore the last selected intro logo (Wave / Lightning / Constellation)
+  // after mount so the refresh intro plays the user's shape. Applied in an
+  // effect (not the initializer) to keep SSR and first client render equal.
+  useEffect(() => {
+    const stored = loadStoredIntroShape();
+    if (!stored) return;
+    setIntroShape(stored);
+    if (stored !== "constellation") {
+      setReplayShape(stored);
+    }
+  }, []);
   const [accentRevision, setAccentRevision] = useState("default");
   const [showDesktopMiniPlayer, setShowDesktopMiniPlayer] = useState(false);
   const [mobileScrolled, setMobileScrolled] = useState(false);
@@ -139,6 +178,7 @@ export default function App() {
   // Constellation "A" formation (reference animation): plays without
   // changing the selected WAVE/LIGHTNING replay shape.
   const handlePlayConstellation = useCallback(() => {
+    storeIntroShape("constellation");
     setIntroShape("constellation");
     setIntroActive(true);
     setIntroForced(true);
@@ -146,6 +186,7 @@ export default function App() {
   }, []);
 
   const handleReplayIntro = useCallback((shape: ReplayIntroShape) => {
+    storeIntroShape(shape);
     setReplayShape(shape);
     setIntroShape(shape);
     setIntroActive(true);
