@@ -50,6 +50,7 @@ export default function App() {
   const prevTrackIndexRef = useRef<number>(deck.activeIndex);
 
   const [introActive, setIntroActive] = useState(true);
+  const [introRunId, setIntroRunId] = useState(0);
   const [introShape, setIntroShape] = useState<SplashShape>("lightning");
   const [replayShape, setReplayShape] = useState<ReplayIntroShape>("lightning");
   const [ambientPreset, setAmbientPreset] =
@@ -135,6 +136,9 @@ export default function App() {
     setReplayShape(shape);
     setIntroShape(shape);
     setIntroActive(true);
+    // Bump the run id so ConstellationIntro remounts and restarts even when
+    // the same shape is replayed while the intro is already playing.
+    setIntroRunId((id) => id + 1);
   }, []);
 
   const handleCoverColorExtracted = useCallback((color: string | null) => {
@@ -244,7 +248,9 @@ export default function App() {
         accentRevision={accentRevision}
       />
 
-      {/* Atmospheric ambient light orbs for frosted glass depth */}
+      {/* Atmospheric ambient light orbs for frosted glass depth.
+          Hidden in Canvas OFF mode so no visual effects remain. */}
+      {ambientPreset !== "off" && (
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
@@ -265,13 +271,19 @@ export default function App() {
           }}
         />
       </div>
+      )}
 
-      {/* Premium animated mesh gradient background for glass depth */}
-      <AmbientMeshGradient accentColor={accentRevision ? "var(--accent)" : undefined} />
+      {/* Premium animated mesh gradient background for glass depth.
+          Disabled together with the preset canvas when Canvas mode is OFF. */}
+      <AmbientMeshGradient
+        enabled={ambientPreset !== "off"}
+        accentColor={accentRevision ? "var(--accent)" : undefined}
+      />
 
       <CustomCursor />
 
       <ConstellationIntro
+        key={introRunId}
         active={introActive}
         shape={introShape}
         onComplete={handleIntroComplete}

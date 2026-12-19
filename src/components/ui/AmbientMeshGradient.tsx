@@ -10,6 +10,8 @@ import { motion } from "motion/react";
 interface AmbientMeshGradientProps {
   className?: string;
   accentColor?: string;
+  /** false when the Canvas preset is OFF — removes mesh/orbs/grain entirely */
+  enabled?: boolean;
 }
 
 /**
@@ -20,6 +22,7 @@ interface AmbientMeshGradientProps {
 export function AmbientMeshGradient({
   className = "",
   accentColor,
+  enabled = true,
 }: AmbientMeshGradientProps) {
   const [reduced, setReduced] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -40,6 +43,8 @@ export function AmbientMeshGradient({
       : {}
   ) as CSSProperties;
 
+  if (!enabled) return null;
+
   return (
     <div
       ref={containerRef}
@@ -47,8 +52,9 @@ export function AmbientMeshGradient({
       className={`pointer-events-none fixed inset-0 z-0 overflow-hidden ${className}`}
       style={accentStyle}
     >
-      {/* Base layered gradient */}
-      <div className="absolute inset-0 -z-10 bg-[var(--bg-canvas)]" />
+      {/* NOTE: no opaque base layer here — the page canvas color comes from
+          <body>, and the AmbientBackdrop preset canvas (aurora/snow/dot-grid)
+          must remain visible underneath this translucent mesh overlay. */}
       <div
         className="absolute inset-0 -z-10"
         style={{

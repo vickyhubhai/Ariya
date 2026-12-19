@@ -241,13 +241,31 @@ export function ReleaseFooterSection({
       </section>
 
       <footer className="glass-clear yds-footer-safe-pad border-t border-[var(--border-hairline)] pt-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-5 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-            <AriyaLogoMark className="h-5 w-5" />
-            <span className="font-mono">{t("footer_copyright")}</span>
+        {/* Three independent sections on desktop: brand/credits (left),
+            reserved center track for the viewport-centered floating music
+            player (36rem, matching its max width), links (right).
+            Stacks cleanly on mobile/tablet. */}
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center justify-items-center gap-4 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] lg:justify-items-stretch">
+          {/* LEFT: brand lockup + credits */}
+          <div className="flex flex-col items-center gap-1 text-center lg:items-start lg:text-left">
+            <div className="flex items-center gap-2">
+              <AriyaLogoMark className="h-6 w-6" />
+              <span className="font-display text-base font-bold tracking-tight text-[var(--text-primary)]">
+                {t("brand_name")}
+              </span>
+            </div>
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              {t("footer_copyright")}
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-5 font-mono text-xs text-[var(--text-secondary)]">
+          {/* CENTER: reserved column — the fixed FloatingMiniPlayer is
+              viewport-centered and visually occupies this track in the
+              footer's bottom padding zone, clear of both side sections. */}
+          <div aria-hidden="true" className="hidden lg:block" />
+
+          {/* RIGHT: footer navigation links */}
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs text-[var(--text-secondary)] lg:justify-end">
             <a
               href={RELEASES_URL}
               target="_blank"

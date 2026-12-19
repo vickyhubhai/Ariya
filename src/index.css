@@ -411,7 +411,10 @@
 
 @media (min-width: 1024px) {
   .yds-footer-safe-pad {
-    padding-bottom: 4.5rem;
+    /* Clear the viewport-centered floating mini player (bottom-4 + ~100px
+       tall) so it never covers footer text; it sits in this padded zone
+       inside the footer's reserved center column. */
+    padding-bottom: 8.75rem;
   }
 }
 
