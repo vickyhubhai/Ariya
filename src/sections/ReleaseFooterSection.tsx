@@ -3,6 +3,7 @@
  */
 
 import { Download, Github, Send, Smartphone, Star, Tag } from "lucide-react";
+import { motion } from "motion/react";
 import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
 import { DotButton } from "../components/ui/DotButton";
 import { DotSurface } from "../components/ui/DotSurface";
@@ -10,6 +11,7 @@ import { MagneticButton } from "../components/ui/MagneticButton";
 import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { t } from "../locales/i18n";
 import { useGithubStats } from "../utils/useGithubStats";
+import { staggerItemCard } from "../motion/motionSystem";
 import {
   PLAY_STORE_URL,
   PRIVACY_URL,
@@ -228,7 +230,7 @@ export function ReleaseFooterSection({
                   <img
                     src={ARIYA_CHIBI_WAVE_SRC}
                     alt={t("ariya_chibi_wave_alt")}
-                    className="h-32 w-auto shrink-0 select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] sm:h-36 lg:h-40"
+                    className="ariya-orb-float h-32 w-auto shrink-0 select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] sm:h-36 lg:h-40"
                   />
                 </div>
               </div>
@@ -237,7 +239,7 @@ export function ReleaseFooterSection({
         </div>
       </section>
 
-      <footer className="yds-footer-safe-pad border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] pt-6">
+      <footer className="glass-clear yds-footer-safe-pad border-t border-[var(--border-hairline)] pt-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-5 sm:flex-row sm:px-8">
           <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
             <AriyaLogoMark className="h-5 w-5" />

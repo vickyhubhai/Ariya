@@ -288,7 +288,7 @@ export function PlayerStyleMenu({
       {/* Clickable dimmed scrim */}
       <div
         onClick={() => setOpen(false)}
-        className="absolute inset-0 bg-[var(--bg-sheet-backdrop)]"
+        className="glass-blur-only absolute inset-0 bg-[var(--bg-sheet-backdrop)]"
       />
 
       {/* Floating Popup Card Sheet (side margins + all 4 corners rounded + upward slide) */}
@@ -298,7 +298,7 @@ export function PlayerStyleMenu({
         aria-modal={open}
         aria-label={t("custom_heading")}
         onClick={(e) => e.stopPropagation()}
-        className={`yds-no-scrollbar accent-transition absolute inset-x-3 bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] max-h-[78vh] overflow-y-auto overscroll-contain rounded-[var(--radius-artwork)] border border-[var(--border-custom-sheet)] bg-[var(--bg-custom-sheet)] px-4 pt-3 pb-4 shadow-[var(--shadow-deck)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`glass-blur-only yds-no-scrollbar accent-transition absolute inset-x-3 bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] max-h-[78vh] overflow-y-auto overscroll-contain rounded-[var(--radius-artwork)] border border-[var(--border-custom-sheet)] bg-[var(--bg-custom-sheet)] px-4 pt-3 pb-4 shadow-[var(--shadow-deck)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           open
             ? "translate-y-0 opacity-100"
             : "translate-y-[115%] opacity-0"
@@ -366,7 +366,7 @@ export function PlayerStyleMenu({
           className="absolute -top-1.5 right-3.5 h-3 w-3 rotate-45 border-t border-l border-[var(--accent)] bg-[var(--bg-surface-elevated)]"
         />
 
-        <div className="relative flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--bg-surface-elevated)] p-3.5 shadow-[0_14px_38px_-10px_var(--accent-glow),var(--shadow-deck)]">
+        <div className="glass-blur-only relative flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--bg-surface-elevated)] p-3.5 shadow-[0_14px_38px_-10px_var(--accent-glow),var(--shadow-deck)]">
           <button
             type="button"
             tabIndex={showTip ? 0 : -1}
@@ -419,7 +419,7 @@ export function PlayerStyleMenu({
         role="dialog"
         aria-hidden={!open}
         aria-label={t("custom_heading")}
-        className={`yds-no-scrollbar accent-transition absolute right-0 z-40 mt-2 hidden max-h-[75vh] w-[22rem] origin-top-right overflow-y-auto overscroll-contain rounded-[var(--radius-segment-outer)] border border-[var(--border-custom-sheet)] bg-[var(--bg-custom-sheet)] p-3.5 shadow-[var(--shadow-deck)] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
+        className={`glass-blur-only yds-no-scrollbar accent-transition absolute right-0 z-40 mt-2 hidden max-h-[75vh] w-[22rem] origin-top-right overflow-y-auto overscroll-contain rounded-[var(--radius-segment-outer)] border border-[var(--border-custom-sheet)] bg-[var(--bg-custom-sheet)] p-3.5 shadow-[var(--shadow-deck)] transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] lg:block ${
           open
             ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
             : "pointer-events-none -translate-y-1.5 scale-95 opacity-0"

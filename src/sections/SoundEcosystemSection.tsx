@@ -13,11 +13,13 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { AddonsGuideModal } from "../components/ui/AddonsGuideModal";
 import { DotSurface } from "../components/ui/DotSurface";
 import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { SectionHeader } from "../components/ui/SectionHeader";
+import { staggerContainer, staggerItemCard } from "../motion/motionSystem";
 
 interface SoundEcosystemSectionProps {
   onInteract: (pitch?: number) => void;
@@ -115,7 +117,7 @@ export function SoundEcosystemSection({
                     onInteract(1.08);
                     setAddonsOpen(true);
                   }}
-                  className="active:translate-y-[1px] inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-2 font-mono text-xs font-semibold text-[var(--accent-luminous)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                  className="glass-blur-only active:translate-y-[1px] inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-2 font-mono text-xs font-semibold text-[var(--accent-luminous)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
                 >
                   <Plug className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Explore Lossless Add-ons Spec</span>
@@ -151,7 +153,7 @@ export function SoundEcosystemSection({
             {FEATURE_CHIPS.map((chip) => (
               <li
                 key={chip}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]"
+                className="glass-clear inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]"
               >
                 <Sparkles
                   className="h-3 w-3 text-[var(--accent)]"
@@ -165,29 +167,41 @@ export function SoundEcosystemSection({
 
         {/* Ecosystem Trio */}
         <ScrollReveal>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <motion.div
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
+            className="grid grid-cols-1 gap-5 md:grid-cols-3"
+          >
             {ECOSYSTEM_CARDS.map((card) => {
               const Icon = card.icon;
               return (
-                <DotSurface key={card.title} elevated className="p-6">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-luminous)]">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
-                      {card.tag}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 font-sans text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                    {card.title}
-                  </h3>
-                  <p className="mt-1.5 font-sans text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {card.desc}
-                  </p>
-                </DotSurface>
+                <motion.div
+                  key={card.title}
+                  variants={staggerItemCard}
+                  whileHover={{ y: -6 }}
+                  whileTap={{ scale: 0.97 }}
+                >
+                  <DotSurface elevated className="glass-hover p-6 glass-panel accent-transition">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-luminous)]">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                        {card.tag}
+                      </span>
+                    </div>
+                    <h3 className="mt-4 font-sans text-lg font-bold tracking-tight text-[var(--text-primary)]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 font-sans text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {card.desc}
+                    </p>
+                  </DotSurface>
+                </motion.div>
               );
             })}
-          </div>
+          </motion.div>
         </ScrollReveal>
       </div>
 

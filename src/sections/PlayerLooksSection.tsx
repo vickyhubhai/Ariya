@@ -7,10 +7,12 @@
  */
 
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlayerLook } from "../components/ui/PlayerCustomizationTypes";
 import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { SectionHeader } from "../components/ui/SectionHeader";
+import { staggerContainer, staggerItemCard } from "../motion/motionSystem";
 
 export interface LookPresetCard {
   id: string;
@@ -154,7 +156,7 @@ export function PlayerLooksSection({
                 aria-label="Scroll layouts back"
                 disabled={!canPrev}
                 onClick={() => step(-1)}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+                className="btn-glass glass-clear flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -163,7 +165,7 @@ export function PlayerLooksSection({
                 aria-label="Scroll layouts forward"
                 disabled={!canNext}
                 onClick={() => step(1)}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-35"
+                className="btn-glass glass-clear flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -171,9 +173,12 @@ export function PlayerLooksSection({
           </div>
         </ScrollReveal>
 
-        <div
-          ref={railRef}
-          onScroll={syncButtons}
+          <motion.div
+            variants={staggerContainer}
+            initial="hidden"
+            animate="visible"
+            ref={railRef}
+            onScroll={syncButtons}
           onPointerDown={(e) => {
             if (e.pointerType !== "mouse" || e.button !== 0) return;
             const rail = railRef.current;
@@ -215,9 +220,12 @@ export function PlayerLooksSection({
               ? isImmersive
               : !isImmersive && !card.lyricsFocus && card.look === activeLook;
             return (
-              <button
+              <motion.button
                 key={card.id}
                 type="button"
+                whileHover={{ y: -6 }}
+                whileTap={{ scale: 0.97 }}
+                variants={staggerItemCard}
                 onClick={() => {
                   if (dragStateRef.current.moved) return;
                   onApplyLook(card);
@@ -225,7 +233,7 @@ export function PlayerLooksSection({
                 className={`group flex w-[230px] shrink-0 cursor-pointer flex-col justify-between rounded-[var(--radius-segment-outer)] border p-4 text-left transition-all duration-250 ${
                   selected
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] shadow-[0_10px_28px_-10px_var(--accent-glow)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-surface)]/85 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-elevated)]"
+                    : "glass-card glass-hover border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
                 }`}
               >
                 {/* Mini interactive visual preview */}
@@ -300,10 +308,10 @@ export function PlayerLooksSection({
                     {card.subtitle}
                   </p>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
-        </div>
+        </motion.div>
       </div>
     </section>
   );

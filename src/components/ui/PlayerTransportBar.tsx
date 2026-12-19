@@ -12,7 +12,9 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { t } from "../../locales/i18n";
+import { ARIYA_SPRING_SNAPPY } from "../../motion/motionSystem";
 
 interface PlayerTransportBarProps {
   isPlaying: boolean;
@@ -62,7 +64,7 @@ export function PlayerTransportBar({
 
       {/* Center Unified Pill Capsule: Prev | Play/Pause Circle | Next */}
       <div
-        className={`flex items-center rounded-[var(--radius-full)] border border-[var(--border-transport-capsule)] bg-[var(--bg-transport-capsule)] ${
+        className={`glass-blur-only flex items-center rounded-[var(--radius-full)] border border-[var(--border-transport-capsule)] bg-[var(--bg-transport-capsule)] shadow-[var(--elev-1)] ${
           compact ? "gap-2 px-2.5 py-1.5" : "gap-3 px-3.5 py-2"
         }`}
       >
@@ -86,19 +88,24 @@ export function PlayerTransportBar({
             compact ? "h-13 w-13" : "h-15 w-15"
           }`}
         >
-          {isLoading ? (
-            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
-          ) : isPlaying ? (
-            <Pause
-              className="h-6 w-6 fill-current"
-              aria-hidden="true"
-            />
-          ) : (
-            <Play
-              className="h-6 w-6 translate-x-0.5 fill-current"
-              aria-hidden="true"
-            />
-          )}
+          <motion.span
+            key={isLoading ? "loading" : isPlaying ? "pause" : "play"}
+            initial={{ scale: 0.55, opacity: 0, rotate: -10 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+            transition={ARIYA_SPRING_SNAPPY}
+            className="flex items-center justify-center"
+          >
+            {isLoading ? (
+              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+            ) : isPlaying ? (
+              <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
+            ) : (
+              <Play
+                className="h-6 w-6 translate-x-0.5 fill-current"
+                aria-hidden="true"
+              />
+            )}
+          </motion.span>
         </button>
 
         <button

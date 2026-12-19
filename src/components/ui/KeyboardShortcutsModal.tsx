@@ -5,8 +5,13 @@
  */
 
 import { Keyboard, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import {
+  modalBackdropVariants,
+  modalPanelVariants,
+} from "../../motion/motionSystem";
 
 interface KeyboardShortcutsModalProps {
   open: boolean;
@@ -38,20 +43,30 @@ export function KeyboardShortcutsModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, open]);
 
-  if (!open || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Keyboard Shortcuts"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-[var(--radius-segment-outer)] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-6 shadow-[0_24px_70px_rgba(0,0,0,0.75)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keyboard Shortcuts"
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="glass-blurred fixed inset-0 z-[80] flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <motion.div
+            variants={modalPanelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="glass-frosted w-full max-w-md rounded-[var(--radius-segment-outer)] border p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="mb-4 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
           <div className="flex items-center gap-2">
             <Keyboard className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
@@ -91,8 +106,10 @@ export function KeyboardShortcutsModal({
             </li>
           ))}
         </ul>
-      </div>
-    </div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 }

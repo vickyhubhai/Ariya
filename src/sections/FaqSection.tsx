@@ -3,9 +3,11 @@
  */
 
 import { ChevronDown } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { t, type LocaleKey } from "../locales/i18n";
+import { staggerItem } from "../motion/motionSystem";
 
 const ARIYA_CHIBI_IDEA_SRC = "assets/mascot/chibi-idea.png";
 
@@ -51,7 +53,7 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
             <img
               src={ARIYA_CHIBI_IDEA_SRC}
               alt={t("ariya_chibi_idea_alt")}
-              className="mx-auto h-36 w-auto select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] lg:mx-0 lg:h-40"
+              className="ariya-orb-float mx-auto h-36 w-auto select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] lg:mx-0 lg:h-40"
             />
 
             <div className="space-y-3">
@@ -77,12 +79,15 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
               const segClass = getVerticalSegClass(idx, FAQ_ITEMS.length);
 
               return (
-                <div
+                <motion.div
                   key={item.id}
+                  variants={staggerItem}
+                  initial="hidden"
+                  animate="visible"
                   className={`accent-transition overflow-hidden border ${segClass} ${
                     isOpen
-                      ? "border-[var(--accent-border)] bg-[var(--bg-surface-elevated)]"
-                      : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                      ? "glass-frosted border-[var(--accent-border)] shadow-[var(--elev-1)]"
+                      : "glass-clear hover:border-[var(--border-strong)]"
                   }`}
                 >
                   <button
@@ -121,7 +126,7 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
                       </p>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </ScrollReveal>

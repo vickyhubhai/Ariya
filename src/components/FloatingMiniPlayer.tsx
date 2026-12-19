@@ -97,6 +97,11 @@ export function FloatingMiniPlayer({
       className={`fixed inset-x-0 bottom-4 z-40 mx-auto flex max-w-xl justify-center px-4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${mobileVisClass} ${desktopVisClass}`}
     >
       <div className="yds-chrome-blur accent-transition relative w-full overflow-hidden rounded-[var(--radius-mini-player)] border border-[var(--border-strong)] bg-[var(--bg-mini-player)] px-3.5 pt-2.5 pb-1.5 shadow-[var(--shadow-mini)]">
+        {/* Specular top-edge light catch */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+        />
         <div className="flex items-center justify-between gap-3">
           {/* Mobile (< lg): tap track area to open full-screen MobilePlayerSheet */}
           <button
@@ -162,7 +167,7 @@ export function FloatingMiniPlayer({
                 e.stopPropagation();
                 deck.togglePlay();
               }}
-              className="accent-transition active:scale-[0.96] flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-full)] bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[0_0_20px_-4px_var(--accent-glow)] hover:brightness-110"
+              className="btn-glass accent-transition active:scale-[0.96] flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-full)] bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[0_0_20px_-4px_var(--accent-glow)] hover:brightness-110"
             >
               {deck.isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

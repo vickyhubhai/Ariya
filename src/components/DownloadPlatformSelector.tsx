@@ -6,6 +6,7 @@
  * Falls back to GitHub Releases when platform-specific assets are unavailable.
  */
 
+import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import {
   Download,
@@ -178,7 +179,7 @@ export function DownloadPlatformSelector() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Platform selection grid */}
           <div className="lg:col-span-1">
-            <div className="rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-surface-elevated)] p-5">
+            <div className="glass-panel rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] p-5">
               <div className="mb-5">
                 <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-[var(--text-secondary)] uppercase mb-3">
                   Select Platform
@@ -204,7 +205,16 @@ export function DownloadPlatformSelector() {
                           </span>
                         </div>
                         {isActive && (
-                          <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]" />
+                          <motion.span
+                            layoutId="platform-active-dot"
+                            transition={{
+                              type: "spring",
+                              stiffness: 420,
+                              damping: 32,
+                              mass: 0.8,
+                            }}
+                            className="h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--accent)] shadow-[0_0_10px_-2px_var(--accent-glow)]"
+                          />
                         )}
                       </button>
                     );
@@ -217,9 +227,16 @@ export function DownloadPlatformSelector() {
                   {detectedLabel}
                 </p>
                 {loading ? (
-                  <p className="mt-2 font-mono text-[11px] text-[var(--text-secondary)]">
-                    Checking available releases…
-                  </p>
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="mt-3 space-y-2"
+                    >
+                      <div className="skeleton h-3 w-3/4" />
+                      <div className="skeleton h-3 w-1/2" />
+                    </div>
+                    <p className="sr-only">Checking available releases…</p>
+                  </>
                 ) : error ? (
                   <p className="mt-2 font-mono text-[11px] text-[var(--text-secondary)]">
                     Release info unavailable — using fallback link.

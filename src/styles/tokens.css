@@ -15,6 +15,16 @@
   --bg-player-scrim: rgba(9, 9, 11, 0.72);
   --bg-lightbox: rgba(6, 6, 8, 0.92);
 
+  /* Premium Ambient Background Mesh Gradient Tokens */
+  --bg-mesh-stop-1: color-mix(in srgb, var(--accent) 12%, transparent);
+  --bg-mesh-stop-2: color-mix(in srgb, var(--accent-default) 8%, transparent);
+  --bg-mesh-stop-3: color-mix(in srgb, #a855f7 6%, transparent);
+  --bg-mesh-stop-4: color-mix(in srgb, #06b6d4 5%, transparent);
+  --bg-ambient-orb-1: radial-gradient(circle at 20% 30%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 45%);
+  --bg-ambient-orb-2: radial-gradient(circle at 80% 70%, color-mix(in srgb, #06b6d4 15%, transparent) 0%, transparent 45%);
+  --bg-ambient-orb-3: radial-gradient(circle at 40% 80%, color-mix(in srgb, #a855f7 10%, transparent) 0%, transparent 40%);
+  --bg-grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+
   /* Authentic Player Background Layer Tokens */
   --player-base: #080808;
   --player-gradient-mid: #101010;
@@ -116,14 +126,43 @@
   --glass-blurred-border: rgba(255, 255, 255, 0.12);
   --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.11);
 
+  /* Enhanced Premium Glass Variables (3-Tier System + Depth Layers) */
+  --glass-frosted-strong-bg: rgba(20, 20, 26, 0.58);
+  --glass-frosted-strong-border: rgba(255, 255, 255, 0.16);
+  --glass-clear-soft-bg: rgba(255, 255, 255, 0.025);
+  --glass-clear-soft-border: rgba(255, 255, 255, 0.08);
+  --glass-blurred-deep-bg: rgba(8, 8, 12, 0.82);
+  --glass-blurred-deep-border: rgba(255, 255, 255, 0.1);
+  --glass-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --glass-specular-bottom: inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  --glass-shadow-soft: 0 8px 32px -12px rgba(0, 0, 0, 0.6);
+  --glass-shadow-deep: 0 24px 64px -20px rgba(0, 0, 0, 0.85);
+  --glass-shadow-float: 0 12px 40px -16px rgba(0, 0, 0, 0.7);
+
+  /* Premium Elevation Layers */
+  --elev-1: 0 2px 8px -2px rgba(0, 0, 0, 0.4);
+  --elev-2: 0 8px 24px -6px rgba(0, 0, 0, 0.5);
+  --elev-3: 0 16px 48px -12px rgba(0, 0, 0, 0.6);
+  --elev-float: 0 20px 60px -20px rgba(0, 0, 0, 0.75);
+
   /* Lyrics Focus Tokens */
   --lyrics-far-blur: 1.5px;
   --lyrics-far-opacity: 0.35;
   --lyrics-near-opacity: 0.62;
 
-  /* Elevation & Motion */
-  --shadow-deck: 0 28px 72px -28px rgba(0, 0, 0, 0.9);
-  --shadow-mini: 0 18px 48px -12px rgba(0, 0, 0, 0.85);
+  /* Elevated Motion System — Premium durations, easings, and presets */
   --transition-accent: 440ms cubic-bezier(0.22, 1, 0.36, 1);
   --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-smooth: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-spring: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition-cinematic: 700ms cubic-bezier(0.23, 1, 0.32, 1);
+  --transition-glass: 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --transition-entrance: 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-exit: 350ms cubic-bezier(0.4, 0, 1, 1);
+  --transition-stagger: 70ms;
+
+  /* Shadow & Depth */
+  --shadow-deck: 0 28px 72px -28px rgba(0, 0, 0, 0.9);
+  --shadow-mini: 0 18px 48px -12px rgba(0, 0, 0, 0.85);
+  --shadow-glass: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 32px 0 rgba(0, 0, 0, 0.37);
 }

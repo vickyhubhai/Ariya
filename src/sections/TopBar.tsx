@@ -2,19 +2,22 @@
  * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
+import { motion, useScroll } from "motion/react";
 import { DotButton } from "../components/ui/DotButton";
 import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
 import { t, type LocaleKey } from "../locales/i18n";
+import { ARIYA_SPRING_SNAPPY } from "../motion/motionSystem";
 import { useLiquidGlass } from "../utils/useLiquidGlass";
+import { navPillVariants } from "../motion/motionSystem";
 
 export const RELEASES_URL = "https://github.com/vickyhubhai/Ariya/releases/latest";
 export const REPO_URL = "https://github.com/vickyhubhai/Ariya";
 export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.ariya.music";
 export const WEBSITE_URL = "https://ariyamusic.us.ci/";
 export const PRIVACY_URL = "https://ariyamusic.us.ci/privacy";
-export const TERMS_URL = "https://ariyamusic.us.ci/privacy";
+export const TERMS_URL = "https://ariyamusic.us.ci/terms";
 
 interface TopBarProps {
   onNavClick: () => void;
@@ -48,47 +51,124 @@ function smoothScrollToHash(href: string): void {
 export function TopBar({ onNavClick }: TopBarProps) {
   const headerRef = useRef<HTMLElement | null>(null);
   const liquidGlassActive = useLiquidGlass(headerRef);
+  const [activeHref, setActiveHref] = useState<string>("");
+  const [scrolled, setScrolled] = useState(false);
+  const { scrollYProgress } = useScroll();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const elements = NAV_ITEMS.map((item) =>
+      document.getElementById(item.href.slice(1))
+    ).filter((el): el is HTMLElement => Boolean(el));
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveHref(`#${visible[0].target.id}`);
+        }
+      },
+      { rootMargin: "-20% 0px -55% 0px", threshold: [0.1, 0.35] }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <header
-      ref={headerRef}
-      className={`sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-chrome)] ${
-        liquidGlassActive ? "ariya-liquid-glass-active" : "yds-chrome-blur"
-      }`}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
+    <header className="sticky top-3 z-30 px-3 sm:px-5">
+      <div
+        ref={(el) => {
+          headerRef.current = el;
+        }}
+        style={
+          scrolled
+            ? {
+                boxShadow:
+                  "var(--glass-specular-top), var(--elev-3)",
+              }
+            : undefined
+        }
+        className={`glass-float accent-transition relative mx-auto max-w-7xl rounded-[var(--radius-segment-outer)] border transition-[background-color,border-color,box-shadow] duration-300 ${
+          liquidGlassActive ? "ariya-liquid-glass-active" : "yds-chrome-blur"
+        }`}
+      >
+        {/* Specular top-edge light catch on the floating glass pill */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+        />
+        <motion.div
+          aria-hidden="true"
+          suppressHydrationWarning
+          style={{ scaleX: scrollYProgress }}
+          className="absolute inset-x-6 bottom-0 h-[2px] origin-left rounded-full bg-[var(--accent)] opacity-70"
+        />
+      <div className="flex h-16 items-center justify-between gap-6 px-4 sm:px-6">
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
             onNavClick();
+            setActiveHref("");
             smoothScrollToHash("#top");
           }}
           className="group active:scale-[0.96] flex shrink-0 items-center gap-2.5 text-[var(--text-primary)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
         >
-          <AriyaLogoMark className="h-7 w-7" />
+          <AriyaLogoMark className="h-7 w-7 transition-transform duration-300 group-hover:scale-105" />
           <span className="font-display text-lg font-bold tracking-tight whitespace-nowrap">
             {t("brand_name")}
           </span>
         </a>
 
-        <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavClick();
-                smoothScrollToHash(item.href);
-              }}
-              className={`active:scale-[0.96] text-sm font-medium whitespace-nowrap text-[var(--text-secondary)] transition-all hover:text-[var(--text-primary)] ${
-                item.desktopOnly ? "hidden lg:inline-block" : ""
-              }`}
-            >
-              {t(item.labelKey)}
-            </a>
-          ))}
+        <nav
+          aria-label="Primary"
+          className="glass-clear hidden items-center gap-1 rounded-[var(--radius-full)] border px-2 py-1 md:flex accent-transition"
+        >
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeHref === item.href;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavClick();
+                  setActiveHref(item.href);
+                  smoothScrollToHash(item.href);
+                }}
+                className={`relative active:scale-[0.96] rounded-[var(--radius-full)] px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color] duration-300 ${
+                  isActive
+                    ? "bg-[var(--accent-soft)] text-[var(--text-primary)] border border-[var(--accent-border)] shadow-[0_0_16px_-6px_var(--accent-glow)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
+                } ${item.desktopOnly ? "hidden lg:inline-block" : ""}`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="top-nav-active-pill"
+                    variants={navPillVariants}
+                    initial="hidden"
+                    animate="visible"
+                    transition={ARIYA_SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 rounded-[var(--radius-full)] border border-[var(--accent-border)] bg-[var(--accent-soft)] shadow-[0_0_20px_-8px_var(--accent-glow)]"
+                  />
+                )}
+                {t(item.labelKey)}
+              </a>
+            );
+          })}
         </nav>
 
         <div className="flex shrink-0 items-center">
@@ -104,6 +184,7 @@ export function TopBar({ onNavClick }: TopBarProps) {
             <span>{t("cta_download_apk")}</span>
           </DotButton>
         </div>
+      </div>
       </div>
     </header>
   );

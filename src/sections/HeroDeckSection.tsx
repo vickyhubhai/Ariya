@@ -2,7 +2,7 @@
  * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Github, Pause, Play, Sparkles } from "lucide-react";
 import {
   AMBIENT_PRESETS,
@@ -18,6 +18,13 @@ import {
   REPO_URL,
   PLAY_STORE_URL,
 } from "./TopBar";
+import { motion, useScroll, useTransform } from "motion/react";
+import {
+  staggerContainer,
+  staggerItemCard,
+  fadeInUpVariants,
+  sectionRevealVariants,
+} from "../motion/motionSystem";
 
 const ARIYA_PORTRAIT_SRC = "assets/mascot/spiderman-in-m-town.jpg";
 
@@ -76,29 +83,63 @@ export function HeroDeckSection({
   const portraitSheenRef = useRef<HTMLDivElement | null>(null);
   useTilt3d(portraitCardRef, { maxDeg: 9, sheenRef: portraitSheenRef });
 
+  // Subtle scroll parallax on the portrait (transform-only).
+  // Enabled only after mount so SSR HTML and the first client render match
+  // exactly (no server/client reduced-motion branch during hydration).
+  const [parallaxReady, setParallaxReady] = useState(false);
+  useEffect(() => {
+    setParallaxReady(
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }, []);
+  const { scrollY } = useScroll();
+  const portraitParallaxY = useTransform(scrollY, [0, 700], [0, 52]);
+
   return (
     <section className="relative z-10">
-      <div className="mx-auto max-w-7xl px-5 pt-10 pb-14 sm:px-8 lg:pt-14 lg:pb-18">
+      <motion.div
+        variants={sectionRevealVariants}
+        initial="hidden"
+        animate="visible"
+        className="mx-auto max-w-7xl px-5 pt-10 pb-14 sm:px-8 lg:pt-14 lg:pb-18"
+      >
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="flex flex-col gap-6 lg:col-span-7">
-            <div className="space-y-4">
-              <p className="accent-transition font-mono text-xs font-medium tracking-[0.2em] text-[var(--accent)] uppercase">
+            <motion.div
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
+              className="space-y-4"
+            >
+              <motion.p
+                variants={staggerItemCard}
+                className="accent-transition font-mono text-xs font-medium tracking-[0.2em] text-[var(--accent)] uppercase"
+              >
                 {t("hero_meta_line")}
-              </p>
+              </motion.p>
 
-              <h1
+              <motion.h1
+                variants={staggerItemCard}
                 className="font-display text-[clamp(2.35rem,4.4vw,4rem)] leading-[1.03] font-bold tracking-tight text-[var(--text-primary)]"
                 style={{ textWrap: "balance" }}
               >
                 {t("hero_headline")}
-              </h1>
+              </motion.h1>
 
-              <p className="max-w-2xl font-sans text-base leading-relaxed text-[var(--text-secondary)]">
+              <motion.p
+                variants={staggerItemCard}
+                className="max-w-2xl font-sans text-base leading-relaxed text-[var(--text-secondary)]"
+              >
                 {t("hero_subheadline")}
-              </p>
-            </div>
+              </motion.p>
+            </motion.div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <motion.div
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
+              className="flex flex-wrap items-center gap-3 mt-6"
+            >
               <MagneticButton
                 href={PLAY_STORE_URL}
                 target="_blank"
@@ -144,10 +185,15 @@ export function HeroDeckSection({
                 )}
                 <span>{t("hero_open_player")}</span>
               </DotButton>
-            </div>
+            </motion.div>
 
             {/* Ariya Canvas Preset & Constellation Replay Controls (YDS Morphing Pills) */}
-            <div className="flex flex-col gap-3.5 border-t border-[var(--border-hairline)] pt-5">
+            <motion.div
+              variants={staggerContainer}
+              initial="hidden"
+              animate="visible"
+              className="flex flex-col gap-3.5 border-t border-[var(--border-hairline)] pt-5 mt-8"
+            >
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <span className="font-mono text-[11px] tracking-wider text-[var(--text-muted)] uppercase">
                   {t("canvas_preset_label")}
@@ -160,7 +206,7 @@ export function HeroDeckSection({
                   {AMBIENT_PRESETS.map((preset) => {
                     const selected = preset === ambientPreset;
                     return (
-                      <button
+                      <motion.button
                         key={preset}
                         type="button"
                         role="radio"
@@ -169,12 +215,14 @@ export function HeroDeckSection({
                           onActionClick(1.06);
                           onSelectAmbientPreset(preset);
                         }}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
                         className={`active:translate-y-[1px] active:brightness-95 cursor-pointer border px-3.5 py-1.5 font-mono text-[11px] tracking-wide whitespace-nowrap transition-[border-radius,background-color,color,border-color,box-shadow,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${getMorphPillClass(
                           selected
                         )}`}
                       >
                         {t(PRESET_LABELS[preset])}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -204,7 +252,7 @@ export function HeroDeckSection({
                   {REPLAY_SHAPES.map((shape) => {
                     const selected = shape === replayShape;
                     return (
-                      <button
+                      <motion.button
                         key={shape}
                         type="button"
                         role="radio"
@@ -214,53 +262,72 @@ export function HeroDeckSection({
                           onSelectReplayShape(shape);
                           onReplayIntro(shape);
                         }}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
                         className={`active:translate-y-[1px] active:brightness-95 cursor-pointer border px-3.5 py-1 font-mono text-[11px] tracking-wider uppercase transition-[border-radius,background-color,color,border-color,box-shadow,transform] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${getMorphPillClass(
                           selected
                         )}`}
                       >
                         {t(SHAPE_LABELS[shape])}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
 
           {/* Frameless Hero Portrait with interactive 3D tilt + specular sheen */}
-          <div
-            ref={portraitCardRef}
-            className="relative mx-auto flex w-full max-w-[300px] items-end justify-center will-change-transform sm:max-w-[340px] lg:col-span-5 lg:max-w-[400px]"
+          <motion.div
+            style={parallaxReady ? { y: portraitParallaxY } : undefined}
+            className="relative mx-auto w-full max-w-[300px] will-change-transform sm:max-w-[340px] lg:col-span-5 lg:max-w-[400px]"
+          >
+          <motion.div
+            suppressHydrationWarning
+            variants={fadeInUpVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative mx-auto flex w-full max-w-[300px] items-end justify-center will-change-transform sm:max-w-[340px] lg:max-w-[400px]"
+            style={{ transitionDelay: "0.2s" }}
           >
             <div
-              aria-hidden="true"
-              className="accent-transition pointer-events-none absolute inset-0 rounded-[var(--radius-full)] opacity-45"
-              style={{
-                background:
-                  "radial-gradient(circle at 50% 44%, var(--accent-glow) 0%, transparent 68%)",
-              }}
-            />
-            <div className="yds-portrait-fade relative z-10 aspect-square w-full overflow-hidden">
-              <img
-                src={ARIYA_PORTRAIT_SRC}
-                alt={t("ariya_portrait_alt")}
-                className="block h-full w-full select-none object-cover object-center"
-              />
+              ref={portraitCardRef}
+              className="relative mx-auto flex w-full max-w-[300px] items-end justify-center will-change-transform sm:max-w-[340px] lg:max-w-[400px]"
+            >
               <div
-                ref={portraitSheenRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-1/4 opacity-0 transition-opacity duration-300"
+                className="accent-transition pointer-events-none absolute inset-0 rounded-[var(--radius-full)] opacity-45"
                 style={{
                   background:
-                    "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.22) 0%, transparent 56%)",
+                    "radial-gradient(circle at 50% 44%, var(--accent-glow) 0%, transparent 68%)",
                 }}
               />
+              <div className="yds-portrait-fade relative z-10 aspect-square w-full overflow-hidden">
+                <img
+                  src={ARIYA_PORTRAIT_SRC}
+                  alt={t("ariya_portrait_alt")}
+                  className="block h-full w-full select-none object-cover object-center"
+                />
+                <div
+                  ref={portraitSheenRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-1/4 opacity-0 transition-opacity duration-300"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.22) 0%, transparent 56%)",
+                  }}
+                />
+              </div>
             </div>
-          </div>
+          </motion.div>
+          </motion.div>
         </div>
 
         {/* OpenTune-inspired multi-platform availability strip */}
-        <ul
+        <motion.ul
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
           aria-label="Supported platforms"
           className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 border-y border-[var(--border-hairline)] py-3.5 font-mono text-xs text-[var(--text-muted)] lg:justify-between"
         >
@@ -281,8 +348,8 @@ export function HeroDeckSection({
           <li>
             <strong className="font-semibold text-[var(--text-primary)]">Lossless</strong> add-ons
           </li>
-        </ul>
-      </div>
+        </motion.ul>
+      </motion.div>
     </section>
   );
 }

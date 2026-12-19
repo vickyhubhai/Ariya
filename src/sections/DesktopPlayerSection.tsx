@@ -285,7 +285,7 @@ export function DesktopPlayerSection({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className="relative overflow-hidden rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] shadow-[var(--shadow-deck)]"
+          className="relative overflow-hidden rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] shadow-[var(--shadow-deck)] glass-panel accent-transition"
         >
           <input
             ref={fileInputRef}
@@ -334,7 +334,7 @@ export function DesktopPlayerSection({
 
           <div className="relative z-10">
             {/* Console Top Strip (z-20 ensures ⋮ coachmark & customization popover stay above grid panels) */}
-            <div className="relative z-20 flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/55 px-6 py-3.5">
+            <div className="relative z-20 flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/55 px-6 py-3.5 glass-card accent-transition">
               <div className="flex items-center gap-3">
                 <span className="font-mono text-xs font-semibold tracking-[0.18em] text-[var(--text-primary)] uppercase">
                   {t("deck_title")}
@@ -392,7 +392,7 @@ export function DesktopPlayerSection({
                       aria-hidden="true"
                       className="absolute -top-1.5 right-6 h-3 w-3 rotate-45 border-t border-l border-[var(--accent)] bg-[var(--bg-surface-elevated)]"
                     />
-                    <div className="relative flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--bg-surface-elevated)] p-3.5 shadow-[0_14px_38px_-10px_var(--accent-glow),var(--shadow-deck)]">
+                    <div className="glass-blur-only relative flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--bg-surface-elevated)] p-3.5 shadow-[0_14px_38px_-10px_var(--accent-glow),var(--shadow-deck)]">
                       <button
                         type="button"
                         tabIndex={addTipVisible ? 0 : -1}
@@ -658,7 +658,7 @@ export function DesktopPlayerSection({
               {showRightPanel && (
                 <div className="col-span-6 col-start-7 flex flex-col">
                   {isQueueActive ? (
-                    <div className="flex h-full flex-col rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/82 p-5">
+                    <div className="flex h-full flex-col rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/82 p-5 glass-panel accent-transition">
                       <div className="mb-3 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
                         <span className="font-mono text-xs font-medium tracking-[0.16em] text-[var(--text-primary)] uppercase">
                           {t("queue_heading")}

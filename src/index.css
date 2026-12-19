@@ -40,6 +40,31 @@
     background-color: var(--accent);
     color: var(--text-on-accent);
   }
+
+  /* Premium typography scale */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .text-display-lg {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .text-display-md {
+    font-size: clamp(1.75rem, 4vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .text-display-sm {
+    font-size: clamp(1.25rem, 3vw, 2rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
 }
 
 .doto-dot-grid {
@@ -66,56 +91,146 @@
   -webkit-backdrop-filter: blur(var(--blur-chrome)) saturate(145%);
 }
 
-/* Three-Tier Frosted Glassmorphism System with graceful non-blur fallback */
+/* Enhanced Three-Tier Frosted Glassmorphism System with graceful non-blur fallback */
 .glass-frosted {
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.065) 0%,
-    var(--glass-frosted-bg) 52%,
+    var(--glass-frosted-strong-bg) 52%,
     rgba(12, 12, 16, 0.76) 100%
   );
-  border-color: var(--glass-frosted-border);
+  border-color: var(--glass-frosted-strong-border);
   box-shadow:
-    var(--glass-specular),
-    0 20px 54px -24px rgba(0, 0, 0, 0.85);
+    var(--glass-specular-top),
+    var(--glass-specular-bottom),
+    var(--glass-shadow-soft);
 }
 
 .glass-clear {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.05) 0%,
-    var(--glass-clear-bg) 100%
+    rgba(255, 255, 255, 0.04) 0%,
+    var(--glass-clear-soft-bg) 100%
   );
-  border-color: var(--glass-clear-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  border-color: var(--glass-clear-soft-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .glass-blurred {
-  background: var(--glass-blurred-bg);
-  border-color: var(--glass-blurred-border);
+  background: var(--glass-blurred-deep-bg);
+  border-color: var(--glass-blurred-deep-border);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 28px 80px -24px rgba(0, 0, 0, 0.92);
+    var(--glass-shadow-deep);
+}
+
+/* Premium Glass Variants for specific surfaces */
+.glass-panel {
+  background: var(--glass-frosted-strong-bg);
+  border-color: var(--glass-frosted-strong-border);
+  box-shadow:
+    var(--glass-specular-top),
+    var(--glass-shadow-float);
+}
+
+.glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    var(--bg-surface) 100%
+  );
+  border-color: var(--border-strong);
+  box-shadow: var(--elev-1);
+}
+
+.glass-modal {
+  background: var(--glass-blurred-deep-bg);
+  border-color: var(--glass-blurred-deep-border);
+  box-shadow:
+    var(--glass-specular-top),
+    var(--glass-shadow-deep);
+}
+
+.glass-float {
+  background: var(--glass-frosted-bg);
+  border-color: var(--glass-frosted-border);
+  box-shadow:
+    var(--glass-specular-top),
+    var(--glass-shadow-float);
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .glass-frosted {
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
-    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
   }
 
   .glass-clear {
-    -webkit-backdrop-filter: blur(10px) saturate(130%);
-    backdrop-filter: blur(10px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
   }
 
   .glass-blurred {
-    -webkit-backdrop-filter: blur(34px) saturate(135%);
-    backdrop-filter: blur(34px) saturate(135%);
+    -webkit-backdrop-filter: blur(38px) saturate(145%);
+    backdrop-filter: blur(38px) saturate(145%);
+  }
+
+  .glass-panel {
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
+
+  .glass-card {
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    backdrop-filter: blur(8px) saturate(120%);
+  }
+
+  .glass-modal {
+    -webkit-backdrop-filter: blur(30px) saturate(155%);
+    backdrop-filter: blur(30px) saturate(155%);
+  }
+
+  .glass-float {
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
   }
 }
 
-/* Subtle atmospheric floating orb & noise overlay */
+/* Graceful fallback for browsers without backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-frosted {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      var(--glass-frosted-strong-bg) 52%,
+      rgba(12, 12, 16, 0.88) 100%
+    );
+  }
+  .glass-clear {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.06) 0%,
+      var(--glass-clear-soft-bg) 100%
+    );
+  }
+  .glass-blurred {
+    background: linear-gradient(
+      145deg,
+      rgba(12, 12, 18, 0.92) 0%,
+      var(--glass-blurred-deep-bg) 100%
+    );
+  }
+  .glass-panel,
+  .glass-card,
+  .glass-modal,
+  .glass-float {
+    background: var(--bg-surface);
+    border-color: var(--border-strong);
+    box-shadow: var(--elev-2);
+  }
+}
+
+/* Ambient orb float animation (premium background depth) */
 @keyframes ariya-orb-float {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -127,6 +242,74 @@
 
 .ariya-orb-float {
   animation: ariya-orb-float 9s ease-in-out infinite;
+}
+
+/* Ambient mesh gradient orb movement */
+@keyframes ariya-orb-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(12px, -8px, 0);
+  }
+  50% {
+    transform: translate3d(-8px, 12px, 0);
+  }
+  75% {
+    transform: translate3d(6px, -6px, 0);
+  }
+}
+
+.ariya-orb-drift {
+  animation: ariya-orb-drift 10s ease-in-out infinite;
+}
+
+/* Ambient glow pulse */
+@keyframes ariya-glow-pulse {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.12);
+  }
+}
+
+.ariya-glow-pulse {
+  animation: ariya-glow-pulse 5s ease-in-out infinite;
+}
+
+/* Shimmer / specular reflection on glass */
+@keyframes ariya-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.ariya-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.ariya-shimmer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08),
+    transparent
+  );
+  transform: skewX(-25deg);
+  animation: ariya-shimmer 4s infinite;
 }
 
 /* YDS 2.2 Segmented Group Helpers (22px outer / 5px inner / 1.5px gap) */
@@ -340,6 +523,11 @@ input[type="range"].ariya-slider::-webkit-slider-thumb:hover {
   transform: scale(1.18);
 }
 
+input[type="range"].ariya-slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
 input[type="range"].ariya-slider::-moz-range-thumb {
   width: 14px;
   height: 14px;
@@ -389,6 +577,167 @@ input[type="range"].ariya-slider::-moz-range-thumb {
   backdrop-filter: url(#ariya-liquid-glass) blur(12px);
 }
 
+/* Blur-only glass: adds backdrop blur + saturation without overriding the
+   element's own background/border/shadow — for accent-tinted surfaces
+   (custom sheets, capsules, coachmarks, scrims) that keep token colors. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-blur-only {
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
+}
+
+/* Skeleton loading shimmer (transform-only sweep) */
+@keyframes ariya-skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.09) 50%,
+    transparent 80%
+  );
+  animation: ariya-skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+/* Premium thin scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-muted) 45%, transparent);
+  border-radius: var(--radius-full);
+  border: 3px solid var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-muted) 45%, transparent)
+    transparent;
+}
+
+/* Consistent keyboard focus ring for interactive elements without one */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible,
+[role="radio"]:focus-visible,
+[role="switch"]:focus-visible,
+[role="slider"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Premium Micro-interaction Utilities */
+.glass-hover {
+  transition:
+    transform var(--transition-smooth),
+    box-shadow var(--transition-smooth),
+    border-color var(--transition-smooth),
+    background-color var(--transition-smooth);
+}
+
+.glass-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--elev-3);
+  border-color: var(--accent-border);
+}
+
+.glass-hover:active {
+  transform: translateY(-2px) scale(0.99);
+}
+
+.btn-glass {
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-accent),
+    border-color var(--transition-fast),
+    filter var(--transition-fast);
+}
+
+.btn-glass:active {
+  transform: scale(0.96);
+}
+
+.btn-glass:hover {
+  box-shadow: 0 0 24px -4px var(--accent-glow);
+}
+
+.card-lift {
+  transition:
+    transform var(--transition-smooth),
+    box-shadow var(--transition-smooth);
+}
+
+.card-lift:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--elev-2);
+}
+
+.card-lift:active {
+  transform: translateY(-2px) scale(0.99);
+}
+
+.input-focus {
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.input-focus:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.scale-hover {
+  transition: transform var(--transition-fast);
+}
+
+.scale-hover:hover {
+  transform: scale(1.04);
+}
+
+.scale-hover:active {
+  transform: scale(0.96);
+}
+
+.glow-hover {
+  transition: box-shadow var(--transition-smooth);
+}
+
+.glow-hover:hover {
+  box-shadow: 0 0 32px -8px var(--accent-glow);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -399,7 +748,48 @@ input[type="range"].ariya-slider::-moz-range-thumb {
   .ariya-vinyl-spin,
   .ariya-reel-spin,
   .ariya-halo-pulse,
-  .ariya-orb-float {
+  .ariya-orb-float,
+  .ariya-orb-drift,
+  .ariya-glow-pulse,
+  .ariya-shimmer::before,
+  .skeleton::after {
     animation: none !important;
   }
+
+  .glass-hover:hover,
+  .card-lift:hover,
+  .scale-hover:hover,
+  .glow-hover:hover {
+    transform: none;
+    box-shadow: none;
+  }
 }
+
+/* Low-end mobile performance: gentler backdrop blur radii on small screens */
+@media (max-width: 640px) {
+  .glass-frosted,
+  .glass-panel,
+  .glass-float {
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  .glass-blurred,
+  .glass-modal {
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+  }
+
+  .glass-clear,
+  .glass-card {
+    -webkit-backdrop-filter: blur(8px) saturate(120%);
+    backdrop-filter: blur(8px) saturate(120%);
+  }
+
+  .glass-blur-only,
+  .yds-chrome-blur {
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    backdrop-filter: blur(12px) saturate(135%);
+  }
+}
+

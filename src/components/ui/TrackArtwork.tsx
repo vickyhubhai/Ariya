@@ -306,6 +306,14 @@ export function TrackArtwork({
                 />
               </div>
             )}
+
+            {/* Subtle specular reflection sweep across large artwork frames */}
+            {size !== "sm" && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.10),transparent_42%)]"
+              />
+            )}
           </div>
         )}
       </div>

@@ -14,9 +14,11 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { EqSettings } from "../../audio/dspChain";
 import type { AudioDeckState } from "../../audio/useAudioDeck";
+import { popoverVariants } from "../../motion/motionSystem";
 import type { SleepTimerState } from "../../utils/useSleepTimer";
 
 interface AudioToolsPopoverProps {
@@ -85,12 +87,17 @@ export function AudioToolsPopover({
         )}
       </button>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Audio DSP and Sleep Timer"
-          className="absolute right-0 top-full z-50 mt-2.5 w-80 rounded-[var(--radius-segment-outer)] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.65)] backdrop-blur-xl"
-        >
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="dialog"
+            aria-label="Audio DSP and Sleep Timer"
+            variants={popoverVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="glass-frosted absolute right-0 top-full z-50 mt-2.5 w-80 origin-top-right rounded-[var(--radius-segment-outer)] border p-4"
+          >
           <div className="mb-3 flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
             <span className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[var(--text-primary)] uppercase">
               Audio DSP &amp; Timer
@@ -263,8 +270,9 @@ export function AudioToolsPopover({
               ))}
             </div>
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

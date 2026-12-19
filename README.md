@@ -23,6 +23,7 @@ Licensed under the [GNU General Public License v3.0](LICENSE). Feel free to fork
 - **Credits:** TerrorBhai & Astrix Team
 - **Website:** https://ariyamusic.us.ci/
 - **Privacy:** https://ariyamusic.us.ci/privacy
+- **Terms:** https://ariyamusic.us.ci/terms
 - **Instagram:** https://instagram.com/itsvicky.root
 - **Buy Me a Coffee:** https://buymeacoffee.com/terrorbhai
 - **GitHub:** https://github.com/vickyhubhai

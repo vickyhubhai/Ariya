@@ -31,6 +31,7 @@ export function MagneticButton({
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const wrap = wrapRef.current;
     const btn = btnRef.current;
     if (!wrap || !btn) return;

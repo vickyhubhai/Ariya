@@ -394,7 +394,7 @@ export function MobilePlayerSheet({
             />
 
             {/* Compact Seekbar + Mini Transport inside Lyrics View */}
-            <div className="flex shrink-0 flex-col gap-2 rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-4 py-3">
+            <div className="glass-blur-only flex shrink-0 flex-col gap-2 rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 px-4 py-3">
               <StardustSeekbar
                 currentTimeSec={deck.currentTimeSec}
                 durationSec={deck.durationSec}
@@ -461,7 +461,7 @@ export function MobilePlayerSheet({
 
         {isQueueView && (
           <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pt-2 pb-1">
-            <div className="flex min-h-0 flex-1 flex-col rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/75 p-4">
+            <div className="glass-blur-only flex min-h-0 flex-1 flex-col rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]/75 p-4">
               <div className="relative z-20 mb-3 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs font-semibold tracking-[0.16em] text-[var(--text-primary)] uppercase">
@@ -519,7 +519,7 @@ export function MobilePlayerSheet({
                       aria-hidden="true"
                       className="absolute -top-1.5 right-6 h-3 w-3 rotate-45 border-t border-l border-[var(--accent)] bg-[var(--bg-surface-elevated)]"
                     />
-                    <div className="relative flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--bg-surface-elevated)] p-3 shadow-[0_14px_38px_-10px_var(--accent-glow),var(--shadow-deck)]">
+                    <div className="glass-blur-only relative flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--accent)] bg-[var(--bg-surface-elevated)] p-3 shadow-[0_14px_38px_-10px_var(--accent-glow),var(--shadow-deck)]">
                       <button
                         type="button"
                         tabIndex={addTipVisible ? 0 : -1}

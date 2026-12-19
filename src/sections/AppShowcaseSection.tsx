@@ -3,10 +3,12 @@
  */
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { t, type LocaleKey } from "../locales/i18n";
+import { staggerItemCard } from "../motion/motionSystem";
 
 interface ShowcaseScreen {
   id: string;
@@ -170,9 +172,12 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
             aria-modal="true"
             aria-label={t(activeScreen.titleKey)}
             onClick={() => setLightboxIdx(null)}
-            className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[var(--bg-lightbox)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-8"
+            className="glass-blurred fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[var(--bg-lightbox)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-8"
           >
-            <div
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 26, mass: 0.9 }}
               onClick={(e) => e.stopPropagation()}
               className="relative flex max-h-[92vh] w-full max-w-md flex-col items-center gap-4"
             >
@@ -200,13 +205,19 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
                 </button>
               </div>
 
-              <div className="relative flex max-h-[70vh] items-center justify-center overflow-hidden rounded-[var(--radius-segment-outer)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-[var(--shadow-deck)]">
+              <motion.div
+                key={lightboxIdx}
+                initial={{ opacity: 0, scale: 0.97, x: 20 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="relative flex max-h-[70vh] items-center justify-center overflow-hidden rounded-[var(--radius-segment-outer)] border border-[var(--border-strong)] bg-[var(--bg-canvas)] shadow-[var(--shadow-deck)]"
+              >
                 <img
                   src={activeScreen.src}
                   alt={t(activeScreen.titleKey)}
                   className="block max-h-[70vh] w-auto object-contain select-none"
                 />
-              </div>
+              </motion.div>
 
               <div className="flex w-full items-center justify-between gap-4">
                 <button
@@ -240,7 +251,7 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </motion.div>
           </div>,
           document.body
         )
@@ -281,13 +292,18 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
               : 0;
 
             return (
-              <div
+              <motion.div
                 key={screen.id}
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
                 data-showcase-idx={idx}
                 style={{ transitionDelay: `${delayMs}ms` }}
+                whileHover={{ y: -6 }}
+                whileTap={{ scale: 0.97 }}
+                variants={staggerItemCard}
+                initial="hidden"
+                animate={isShown ? "visible" : "hidden"}
                 className={`w-[72vw] max-w-[268px] shrink-0 snap-center will-change-transform transition-[transform,opacity] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:w-auto md:max-w-none ${
                   isShown
                     ? "translate-y-0 scale-100 opacity-100"
@@ -300,7 +316,7 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
                     onInteract(1.06);
                     setLightboxIdx(idx);
                   }}
-                  className="group accent-transition active:translate-y-[1px] flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-left transition-all hover:border-[var(--border-strong)]"
+                  className="group accent-transition active:translate-y-[1px] flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-[var(--radius-segment-outer)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3 text-left glass-card accent-transition hover:border-[var(--border-strong)]"
                 >
                   <div className="relative w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
                     <img
@@ -320,7 +336,7 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
                     </p>
                   </div>
                 </button>
-              </div>
+              </motion.div>
             );
           })}
         </div>

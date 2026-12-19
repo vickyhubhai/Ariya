@@ -5,8 +5,13 @@
  */
 
 import { Check, CheckSquare, Copy, Plug, Square, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import {
+  modalBackdropVariants,
+  modalPanelVariants,
+} from "../../motion/motionSystem";
 
 interface AddonsGuideModalProps {
   open: boolean;
@@ -100,22 +105,32 @@ export function AddonsGuideModal({ open, onClose }: AddonsGuideModalProps) {
     }
   };
 
-  if (!open || typeof document === "undefined") return null;
+  if (typeof document === "undefined") return null;
 
   const doneCount = CHECKLIST_ITEMS.filter((i) => checked[i.id]).length;
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Audio Add-ons Specification"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
-      onClick={onClose}
-    >
-      <div
-        className="yds-no-scrollbar max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-segment-outer)] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.8)]"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Audio Add-ons Specification"
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="glass-blurred fixed inset-0 z-[80] flex items-center justify-center p-4"
+          onClick={onClose}
+        >
+          <motion.div
+            variants={modalPanelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="glass-frosted yds-no-scrollbar max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-[var(--radius-segment-outer)] border p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="mb-4 flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
           <div className="flex items-center gap-2.5">
             <Plug className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
@@ -207,8 +222,10 @@ export function AddonsGuideModal({ open, onClose }: AddonsGuideModalProps) {
             })}
           </ul>
         </div>
-      </div>
-    </div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 }

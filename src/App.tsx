@@ -4,12 +4,14 @@
 
 "use client";
 
+import { MotionConfig } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAudioDeck } from "./audio/useAudioDeck";
 import {
   AmbientBackdrop,
   type AmbientPreset,
 } from "./components/AmbientBackdrop";
+import { AmbientMeshGradient } from "./components/ui/AmbientMeshGradient";
 import { FloatingMiniPlayer } from "./components/FloatingMiniPlayer";
 import { MobilePlayerSheet } from "./components/MobilePlayerSheet";
 import { CustomCursor } from "./components/ui/CustomCursor";
@@ -232,6 +234,7 @@ export default function App() {
   const showMobileMiniPlayer = mobileScrolled || deck.isPlaying;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div
       id="top"
       className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]"
@@ -240,6 +243,31 @@ export default function App() {
         preset={ambientPreset}
         accentRevision={accentRevision}
       />
+
+      {/* Atmospheric ambient light orbs for frosted glass depth */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <div
+          className="ariya-orb-float accent-transition absolute -top-32 left-[-8%] h-[420px] w-[420px] rounded-full opacity-22 blur-[110px]"
+          style={{
+            background:
+              "radial-gradient(circle, var(--accent-glow) 0%, transparent 72%)",
+          }}
+        />
+        <div
+          className="ariya-orb-float accent-transition absolute top-[45%] right-[-10%] h-[380px] w-[380px] rounded-full opacity-18 blur-[120px]"
+          style={{
+            animationDelay: "-4.5s",
+            background:
+              "radial-gradient(circle, var(--accent-soft) 0%, transparent 72%)",
+          }}
+        />
+      </div>
+
+      {/* Premium animated mesh gradient background for glass depth */}
+      <AmbientMeshGradient accentColor={accentRevision ? "var(--accent)" : undefined} />
 
       <CustomCursor />
 
@@ -312,5 +340,6 @@ export default function App() {
         onClose={() => setMobileSheetOpen(false)}
       />
     </div>
+    </MotionConfig>
   );
 }

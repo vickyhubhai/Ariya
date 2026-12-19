@@ -17,13 +17,13 @@ export function DotSurface({
   className = "",
   ...rest
 }: DotSurfaceProps) {
-  const bg = elevated
-    ? "bg-[var(--bg-surface-elevated)]"
-    : "bg-[var(--bg-surface)]";
+  const surfaceClass = elevated
+    ? "glass-frosted"
+    : "glass-clear";
 
   return (
     <div
-      className={`accent-transition border border-[var(--border-hairline)] ${radiusClass} ${bg} ${className}`}
+      className={`accent-transition border ${radiusClass} ${surfaceClass} ${className}`}
       {...rest}
     >
       {children}
