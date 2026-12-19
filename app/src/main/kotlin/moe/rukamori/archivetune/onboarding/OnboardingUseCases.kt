@@ -1,0 +1,174 @@
+/*
+ * Ariya (2026) | by Vicky
+ * ArchiveTune (2026) | Original work by © Rukamori
+ * GPL-3.0 License | Contributors: see git history
+ */
+package moe.rukamori.archivetune.onboarding
+
+import com.google.common.collect.ImmutableList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import com.ariya.music.BuildConfig
+import com.ariya.music.R
+import javax.inject.Inject
+
+class ObserveOnboardingDataUseCase
+    @Inject
+    constructor(
+        private val repository: OnboardingRepository,
+    ) {
+        operator fun invoke(refreshSignals: Flow<Int>): Flow<OnboardingData> =
+            repository
+                .observeShouldShowOnboarding()
+                .combine(refreshSignals) { shouldShowOnboarding, _ ->
+                    OnboardingData(
+                        shouldShowOnboarding = shouldShowOnboarding,
+                        permissions = repository.currentPermissions(),
+                    )
+                }.flowOn(Dispatchers.IO)
+    }
+
+class BuildOnboardingUiStateUseCase
+    @Inject
+    constructor() {
+        operator fun invoke(
+            data: OnboardingData,
+            currentPage: Int,
+        ): OnboardingUiState =
+            OnboardingUiState(
+                shouldShowOnboarding = data.shouldShowOnboarding,
+                currentPage = currentPage.coerceIn(0, pages.lastIndex),
+                variantLabelResId = variantLabelResId(),
+                versionName = BuildConfig.VERSION_NAME,
+                pages = pages,
+                permissions = ImmutableList.copyOf(data.permissions.map { it.toUiModel() }),
+                communityActions = communityActions,
+            )
+
+        private fun variantLabelResId(): Int =
+            if (BuildConfig.DISTRIBUTION == DISTRIBUTION_GMS) {
+                R.string.onboarding_gms_variant
+            } else {
+                R.string.onboarding_foss_variant
+            }
+
+        private fun OnboardingPermissionData.toUiModel(): OnboardingPermissionUiModel =
+            OnboardingPermissionUiModel(
+                id = id,
+                titleResId = id.titleResId(),
+                descriptionResId = id.descriptionResId(),
+                iconResId = id.iconResId(),
+                status = status,
+                action = action,
+            )
+
+        private fun OnboardingPermissionId.titleResId(): Int =
+            when (this) {
+                OnboardingPermissionId.NOTIFICATIONS -> R.string.onboarding_permission_notifications_title
+                OnboardingPermissionId.LOCAL_AUDIO -> R.string.permission_storage_title
+                OnboardingPermissionId.MICROPHONE -> R.string.music_recognition_permission_title
+                OnboardingPermissionId.BLUETOOTH_CONNECT -> R.string.onboarding_permission_bluetooth_connect_title
+                OnboardingPermissionId.NETWORK -> R.string.onboarding_permission_network_title
+                OnboardingPermissionId.PLAYBACK_SERVICE -> R.string.onboarding_permission_playback_service_title
+                OnboardingPermissionId.AUDIO_SETTINGS -> R.string.onboarding_permission_audio_settings_title
+                OnboardingPermissionId.APP_INSTALLATION -> R.string.onboarding_permission_app_installation_title
+                OnboardingPermissionId.BLUETOOTH_SCAN -> R.string.onboarding_permission_bluetooth_scan_title
+            }
+
+        private fun OnboardingPermissionId.descriptionResId(): Int =
+            when (this) {
+                OnboardingPermissionId.NOTIFICATIONS -> R.string.onboarding_permission_notifications_desc
+                OnboardingPermissionId.LOCAL_AUDIO -> R.string.permission_storage_desc
+                OnboardingPermissionId.MICROPHONE -> R.string.music_recognition_permission_desc
+                OnboardingPermissionId.BLUETOOTH_CONNECT -> R.string.onboarding_permission_bluetooth_connect_desc
+                OnboardingPermissionId.NETWORK -> R.string.onboarding_permission_network_desc
+                OnboardingPermissionId.PLAYBACK_SERVICE -> R.string.onboarding_permission_playback_service_desc
+                OnboardingPermissionId.AUDIO_SETTINGS -> R.string.onboarding_permission_audio_settings_desc
+                OnboardingPermissionId.APP_INSTALLATION -> R.string.onboarding_permission_app_installation_desc
+                OnboardingPermissionId.BLUETOOTH_SCAN -> R.string.onboarding_permission_bluetooth_scan_desc
+            }
+
+        private fun OnboardingPermissionId.iconResId(): Int =
+            when (this) {
+                OnboardingPermissionId.NOTIFICATIONS -> R.drawable.music_note
+                OnboardingPermissionId.LOCAL_AUDIO -> R.drawable.storage
+                OnboardingPermissionId.MICROPHONE -> R.drawable.mic
+                OnboardingPermissionId.BLUETOOTH_CONNECT -> R.drawable.bluetooth
+                OnboardingPermissionId.NETWORK -> R.drawable.wifi_proxy
+                OnboardingPermissionId.PLAYBACK_SERVICE -> R.drawable.library_music
+                OnboardingPermissionId.AUDIO_SETTINGS -> R.drawable.ic_settings
+                OnboardingPermissionId.APP_INSTALLATION -> R.drawable.download
+                OnboardingPermissionId.BLUETOOTH_SCAN -> R.drawable.bluetooth
+            }
+
+        private companion object {
+            const val DISTRIBUTION_GMS = "gms"
+
+            val pages =
+                ImmutableList.of(
+                    OnboardingPageUiModel(
+                        id = OnboardingPageId.WELCOME,
+                        titleResId = R.string.onboarding_welcome_title,
+                        subtitleResId = R.string.onboarding_welcome_subtitle,
+                        iconResId = R.drawable.ariya_logo,
+                    ),
+                    OnboardingPageUiModel(
+                        id = OnboardingPageId.LANGUAGE,
+                        titleResId = R.string.onboarding_language_title,
+                        subtitleResId = R.string.onboarding_language_subtitle,
+                        iconResId = R.drawable.language,
+                    ),
+                    OnboardingPageUiModel(
+                        id = OnboardingPageId.PERMISSIONS,
+                        titleResId = R.string.onboarding_permissions_title,
+                        subtitleResId = R.string.onboarding_permissions_subtitle,
+                        iconResId = R.drawable.security,
+                    ),
+                    OnboardingPageUiModel(
+                        id = OnboardingPageId.CUSTOMIZATION,
+                        titleResId = R.string.onboarding_customization_title,
+                        subtitleResId = R.string.onboarding_customization_subtitle,
+                        iconResId = R.drawable.format_paint,
+                    ),
+                    OnboardingPageUiModel(
+                        id = OnboardingPageId.ARTISTS,
+                        titleResId = R.string.onboarding_artists_title,
+                        subtitleResId = R.string.onboarding_artists_subtitle,
+                        iconResId = R.drawable.artist,
+                    ),
+                    OnboardingPageUiModel(
+                        id = OnboardingPageId.COMMUNITY,
+                        titleResId = R.string.onboarding_community_title,
+                        subtitleResId = R.string.onboarding_community_subtitle,
+                        iconResId = R.drawable.star,
+                    ),
+                )
+
+            val communityActions =
+                ImmutableList.of(
+                    OnboardingCommunityActionUiModel(
+                        id = "instagram",
+                        titleResId = R.string.onboarding_community_instagram_title,
+                        descriptionResId = R.string.onboarding_community_instagram_desc,
+                        iconResId = R.drawable.instagram,
+                        url = "https://www.instagram.com/_sleepy.vicky/",
+                    ),
+                )
+        }
+    }
+
+class CompleteOnboardingUseCase
+    @Inject
+    constructor(
+        private val repository: OnboardingRepository,
+    ) {
+        suspend operator fun invoke() {
+            repository.markCompleted()
+        }
+    }
+
+
+
+

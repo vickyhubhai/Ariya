@@ -1,0 +1,534 @@
+package moe.rukamori.archivetune.ui
+
+import android.app.Application
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.Player
+import moe.rukamori.archivetune.data.repository.SettingsRepository
+import moe.rukamori.archivetune.di.DefaultDispatcher
+import moe.rukamori.archivetune.di.IoDispatcher
+import moe.rukamori.archivetune.deeplink.ResolveAlbumBrowseIdUseCase
+import moe.rukamori.archivetune.deeplink.ResolveQueueMediaItemUseCase
+import moe.rukamori.archivetune.deeplink.ResolveWatchPlaylistEndpointUseCase
+import moe.rukamori.archivetune.lyrics.model.LyricsEntry
+import moe.rukamori.archivetune.lyrics.LyricsHelper
+import moe.rukamori.archivetune.lyrics.language.LyricsTranslationUseCase
+import moe.rukamori.archivetune.lyrics.language.LyricsTranslationUseCaseImpl
+import moe.rukamori.archivetune.models.ParsedIntentAction
+import moe.rukamori.archivetune.repository.LyricsRepository
+import moe.rukamori.archivetune.search.AddSearchHistoryUseCase
+import moe.rukamori.archivetune.ui.player.player_0.buttons.PlayerAction
+import moe.rukamori.archivetune.ui.state.PlayerEvent
+import moe.rukamori.archivetune.ui.state.PlayerUiState
+import moe.rukamori.archivetune.ui.state.QueueUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import jakarta.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import moe.rukamori.archivetune.constants.*
+import moe.rukamori.archivetune.db.entities.LyricsEntity
+import moe.rukamori.archivetune.utils.LikeSourceResolver
+import moe.rukamori.archivetune.utils.isLocalMediaId
+
+
+
+/**
+ * Ð•Ð´Ð¸Ð½Ñ‹Ð¹ Ð¸ÑÑ‚Ð¾Ñ‡Ð½Ð¸Ðº Ð¿Ñ€Ð°Ð²Ð´Ñ‹ Ð¸ Ð±Ð¸Ð·Ð½ÐµÑ-Ð»Ð¾Ð³Ð¸ÐºÐ¸ Ð´Ð»Ñ Ð¿Ð»ÐµÐµÑ€Ð° Yuma.
+ */
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    application: Application? = null,
+    private val connectionHolder: moe.rukamori.archivetune.playback.host.PlayerConnectionHolder,
+    private val settingsRepository: SettingsRepository,
+    private val lyricsHelper: LyricsHelper,
+    addSearchHistoryUseCase: AddSearchHistoryUseCase? = null,
+    resolveAlbumBrowseIdUseCase: ResolveAlbumBrowseIdUseCase? = null,
+    resolveQueueMediaItemUseCase: ResolveQueueMediaItemUseCase? = null,
+    resolveWatchPlaylistEndpointUseCase: ResolveWatchPlaylistEndpointUseCase? = null,
+    lyricsRepository: LyricsRepository? = null,
+    lyricsTranslationUseCase: LyricsTranslationUseCase? = null,
+    @IoDispatcher ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+    private val playerConnection get() = connectionHolder.connection.value
+    private val audioPlayer get() = playerConnection?.player
+
+    private val effectiveLyricsRepository: LyricsRepository = lyricsRepository ?: object : LyricsRepository {
+        override suspend fun getLyricsById(id: String): LyricsEntity? =
+            playerConnection?.database?.getLyricsById(id)
+
+        override suspend fun replaceLyrics(id: String, lyrics: String, source: String) {
+            playerConnection?.database?.query {
+                replaceLyrics(id, lyrics, source)
+            }
+        }
+    }
+
+    private val effectiveLyricsTranslationUseCase: LyricsTranslationUseCase = lyricsTranslationUseCase
+        ?: (application?.let { LyricsTranslationUseCaseImpl(it) } ?: object : LyricsTranslationUseCase {
+            override suspend fun translateAi(lyrics: String, targetLanguage: String): String = lyrics
+            override suspend fun onAiTranslationFailed() {}
+            override suspend fun translateStandard(lyrics: String, targetLanguage: String, trackId: String?): String = lyrics
+        })
+
+    private val _uiState = MutableStateFlow(PlayerUiState())
+    val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    val appearanceStateHolder = AppearanceStateHolder(
+        coroutineScope = viewModelScope,
+        settingsRepository = settingsRepository,
+        uiStateProvider = { _uiState.value },
+        updateUiState = { transform -> _uiState.update(transform) },
+    )
+
+    val queueStateHolder = QueueStateHolder(
+        coroutineScope = viewModelScope,
+        connectionFlow = connectionHolder.connection,
+        playerConnectionProvider = { playerConnection },
+        audioPlayerProvider = { audioPlayer },
+        updateUiState = { transform -> _uiState.update(transform) },
+    )
+    val queueState: StateFlow<QueueUiState> = queueStateHolder.queueState
+
+    val deepLinkHandler = DeepLinkHandler(
+        coroutineScope = viewModelScope,
+        playerConnectionProvider = { playerConnection },
+        requestSheetCollapse = { requestSheetCollapse() },
+        sendEvent = { event -> _event.send(event) },
+        resolveAlbumBrowseIdUseCase = resolveAlbumBrowseIdUseCase,
+        resolveQueueMediaItemUseCase = resolveQueueMediaItemUseCase,
+        resolveWatchPlaylistEndpointUseCase = resolveWatchPlaylistEndpointUseCase,
+    )
+
+    val searchHistoryWriter = SearchHistoryWriter(
+        coroutineScope = viewModelScope,
+        addSearchHistoryUseCase = addSearchHistoryUseCase,
+    )
+
+    private val _playbackProgress = MutableStateFlow(0L)
+    val playbackProgress: StateFlow<Long> = _playbackProgress.asStateFlow()
+
+    val progressMsProvider: () -> Long = { _playbackProgress.value }
+
+    val parsedLyrics: StateFlow<ParsedLyricsState>
+        get() = lyricsDelegate.parsedLyrics
+
+    val lyricsDelegate = LyricsDelegate(
+        coroutineScope = viewModelScope,
+        lyricsHelper = lyricsHelper,
+        lyricsRepository = effectiveLyricsRepository,
+        lyricsTranslationUseCase = effectiveLyricsTranslationUseCase,
+        playerConnectionProvider = { playerConnection },
+        audioPlayerProvider = { audioPlayer },
+        uiState = _uiState.asStateFlow(),
+        updateUiState = { transform -> _uiState.update(transform) },
+        playbackProgressProvider = { _playbackProgress.value },
+        ioDispatcher = ioDispatcher,
+        defaultDispatcher = defaultDispatcher,
+    )
+
+    val progressTicker = ProgressTicker(
+        coroutineScope = viewModelScope,
+        audioPlayerProvider = { audioPlayer },
+        updatePlaybackProgress = { progressMs -> _playbackProgress.value = progressMs },
+        updateDuration = { durationMs ->
+            _uiState.update { current ->
+                if (current.durationMs <= 0L || current.durationMs != durationMs) {
+                    current.copy(durationMs = durationMs)
+                } else {
+                    current
+                }
+            }
+        },
+        onLyricsProgressUpdate = { progressMs -> lyricsDelegate.updateLyricsProgress(progressMs) },
+    )
+
+    var isUserSeeking: Boolean
+        get() = progressTicker.isUserSeeking
+        set(value) {
+            progressTicker.isUserSeeking = value
+        }
+
+    val playbackStateHolder = PlaybackStateHolder(
+        coroutineScope = viewModelScope,
+        connectionFlow = connectionHolder.connection,
+        playerConnectionProvider = { playerConnection },
+        audioPlayerProvider = { audioPlayer },
+        uiStateProvider = { _uiState.value },
+        updateUiState = { transform -> _uiState.update(transform) },
+        onResetLyrics = { lyricsDelegate.resetLyrics() },
+        onManageTicker = { playing -> manageTicker(playing) },
+    )
+
+    private val _event = Channel<PlayerEvent>(Channel.BUFFERED)
+    val event: Flow<PlayerEvent> = _event.receiveAsFlow()
+
+    init {
+        // ÐŸÐ¾Ð´Ð¿Ð¸ÑÐºÐ° Ð½Ð° Ð»Ð¸Ñ€Ð¸ÐºÑƒ Ð¸Ð· Ð±Ð°Ð·Ñ‹ Ð´Ð°Ð½Ð½Ñ‹Ñ… Ñ‡ÐµÑ€ÐµÐ· Ñ…Ð¾Ð»Ð´ÐµÑ€ Ð¿Ð»ÐµÐµÑ€Ð°
+        viewModelScope.launch {
+            connectionHolder.connection
+                .filterNotNull()
+                .flatMapLatest { connection -> connection.currentLyrics }
+                .collect { cached ->
+                    lyricsDelegate.onCurrentLyricsUpdated(
+                        cached = cached,
+                        audioPlayer = audioPlayer,
+                        playbackProgressMs = _playbackProgress.value,
+                        expectedMediaId = _uiState.value.trackUrl,
+                        generation = lyricsDelegate.currentGeneration,
+                    )
+                }
+        }
+
+        viewModelScope.launch {
+            settingsRepository.lyricsRomanizationPrefsFlow.collect { prefs ->
+                _uiState.update { it.copy(lyricsRomanizationPrefs = prefs) }
+                if (_uiState.value.lyricsList.isNotEmpty()) {
+                    startRomanizationJob(_uiState.value.lyricsList)
+                }
+            }
+        }
+    }
+
+    // ==========================================
+    // Ð•Ð´Ð¸Ð½Ð°Ñ Ñ‚Ð¾Ñ‡ÐºÐ° Ð²Ñ…Ð¾Ð´Ð° Ð´Ð»Ñ UI-Ð´ÐµÐ¹ÑÑ‚Ð²Ð¸Ð¹ ÑˆÑ‚Ð¾Ñ€ÐºÐ¸
+    // ==========================================
+    fun handleAction(action: PlayerAction) {
+        when (action) {
+            is PlayerAction.PlayPause -> playbackStateHolder.togglePlayPause()
+            is PlayerAction.Next, is PlayerAction.SkipNext -> playbackStateHolder.playNext()
+            is PlayerAction.Previous -> if (action.forceSkip) playbackStateHolder.forceSkipPrevious() else playbackStateHolder.playPrevious()
+            is PlayerAction.SkipPrevious -> playbackStateHolder.forceSkipPrevious()
+            is PlayerAction.Rewind10 -> {
+                val player = audioPlayer ?: return
+                seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L))
+            }
+            is PlayerAction.FastForward30 -> {
+                val player = audioPlayer ?: return
+                val duration = player.duration.takeIf { it > 0L && it != androidx.media3.common.C.TIME_UNSET }
+                    ?: _uiState.value.durationMs
+                seekTo((player.currentPosition + 30_000L).coerceAtMost(duration.coerceAtLeast(0L)))
+            }
+            is PlayerAction.PlayQueueItem -> queueStateHolder.playQueueItem(action.windowUid)
+            is PlayerAction.RemoveQueueItem -> queueStateHolder.removeQueueItem(action.windowUid)
+            is PlayerAction.MoveQueueItem -> queueStateHolder.moveQueueItem(action.fromUid, action.toUid)
+            is PlayerAction.ClearQueue -> queueStateHolder.clearQueue()
+            is PlayerAction.ClearUpNext -> queueStateHolder.clearUpNext()
+            is PlayerAction.UndoClearUpNext -> queueStateHolder.undoClearUpNext()
+            is PlayerAction.ShuffleQueue -> playbackStateHolder.toggleShuffle()
+            is PlayerAction.ToggleAutoMix -> {
+                val enabled = !_uiState.value.isAutoMixEnabled
+                _uiState.update { it.copy(isAutoMixEnabled = enabled) }
+                if (enabled) {
+                    playerConnection?.service?.onInfiniteQueueEnabled()
+                } else {
+                    playerConnection?.service?.onInfiniteQueueDisabled()
+                }
+            }
+            is PlayerAction.Like, is PlayerAction.ToggleLike -> playbackStateHolder.toggleLike()
+            is PlayerAction.Shuffle -> playbackStateHolder.toggleShuffle()
+            is PlayerAction.Repeat -> playbackStateHolder.toggleRepeat()
+            is PlayerAction.ToggleAutoDownload -> appearanceStateHolder.toggleAutoDownload()
+            is PlayerAction.SearchLyrics -> refreshLyrics()
+            is PlayerAction.ApplyLyrics -> applyLyrics(action.songId, action.lyrics)
+            is PlayerAction.Lyrics -> setLyricsVisible(true)
+            is PlayerAction.StartSleepTimer -> playbackStateHolder.startSleepTimer(action.minutes)
+            is PlayerAction.StopSleepTimer -> playbackStateHolder.stopSleepTimer()
+            is PlayerAction.AdjustSleepTimer -> playbackStateHolder.adjustSleepTimer(action.minutes)
+            is PlayerAction.ForceRefresh -> refreshLyrics()
+            is PlayerAction.Share -> shareTrack()
+            is PlayerAction.SetLyricsSyncOffset -> {
+                _uiState.update { it.copy(lyricsSyncOffset = action.offsetMs) }
+                audioPlayer?.currentPosition?.let { updateLyricsProgress(it) }
+            }
+            is PlayerAction.UpdateLyricsEditText -> {
+                _uiState.update { it.copy(lyricsEditText = action.text) }
+            }
+            is PlayerAction.UpdateTranslateLanguage -> {
+                _uiState.update { it.copy(lyricsTranslateLanguage = action.langCode) }
+            }
+            is PlayerAction.PrepareLyricsEdit -> {
+                prepareLyricsEditText()
+            }
+            is PlayerAction.SaveLyrics -> {
+                saveLyrics(action.text)
+            }
+            is PlayerAction.StartRadio -> playerConnection?.startRadioSeamlessly()
+            is PlayerAction.ToggleCodecInfo -> appearanceStateHolder.toggleCodecInfo()
+            is PlayerAction.ToggleAlbumCoverGlow -> appearanceStateHolder.toggleAlbumCoverGlow()
+            is PlayerAction.ToggleLiveBackground -> appearanceStateHolder.toggleLiveBackground()
+            is PlayerAction.UpdateColors -> {
+                appearanceStateHolder.updateColors(action.vibrant, action.darkMuted, action.gradient)
+            }
+            is PlayerAction.Dismiss -> {
+                _uiState.update { it.copy(trackUrl = "", title = "", artist = "", coverUrl = "", isPlaying = false) }
+                audioPlayer?.stop()
+                audioPlayer?.clearMediaItems()
+            }
+            is PlayerAction.TranslateLyrics -> translateLyrics(action.langCode, action.useAi)
+            is PlayerAction.DeleteLyrics -> deleteLyricsCache()
+            is PlayerAction.OpenAlbum -> {
+                val metadata = playerConnection?.mediaMetadata?.value
+                val albumId = metadata?.album?.id
+                if (albumId != null) {
+                    viewModelScope.launch {
+                        requestSheetCollapse()
+                        _event.send(PlayerEvent.Navigate("album/$albumId"))
+                    }
+                }
+            }
+            is PlayerAction.OpenArtist -> {
+                val metadata = playerConnection?.mediaMetadata?.value
+                val artistId = metadata?.artists?.firstOrNull()?.id
+                if (artistId != null) {
+                    viewModelScope.launch {
+                        requestSheetCollapse()
+                        _event.send(PlayerEvent.Navigate("artist/$artistId"))
+                    }
+                }
+            }
+            else -> { /* ÐžÐ±Ñ€Ð°Ð±Ð¾Ñ‚ÐºÐ° Ð² UI Ð¸Ð»Ð¸ ÑƒÐ·ÐºÐ¾ÑÐ¿ÐµÑ†Ð¸Ð°Ð»Ð¸Ð·Ð¸Ñ€Ð¾Ð²Ð°Ð½Ð½Ñ‹Ñ… Ñ…Ð¾Ð»Ð´ÐµÑ€Ð°Ñ… */ }
+        }
+    }
+
+    fun requestSheetCollapse() {
+        _uiState.update { it.copy(isSheetCollapseRequested = true) }
+        viewModelScope.launch {
+            delay(150)
+            _uiState.update { it.copy(isSheetCollapseRequested = false) }
+        }
+    }
+
+
+    fun adjustSleepTimer(minutes: Int) {
+        playbackStateHolder.adjustSleepTimer(minutes)
+    }
+
+    fun onConnectStatusChanged(isActive: Boolean) {
+        _uiState.update { it.copy(isConnectActive = isActive) }
+    }
+
+    fun onControlStatesChanged(shuffle: String, repeat: String) {
+        _uiState.update {
+            it.copy(shuffleState = shuffle, repeatState = repeat)
+        }
+    }
+
+    fun startSleepTimer(minutes: Int) {
+        playbackStateHolder.startSleepTimer(minutes)
+    }
+
+    fun stopSleepTimer() {
+        playbackStateHolder.stopSleepTimer()
+    }
+
+
+    fun dismissWelcome() {
+        appearanceStateHolder.dismissWelcome()
+    }
+
+    fun setAutoDownloadEnabled(enabled: Boolean) {
+        appearanceStateHolder.setAutoDownloadEnabled(enabled)
+    }
+
+    fun setBlurBackgroundEnabled(enabled: Boolean) {
+        appearanceStateHolder.setBlurBackgroundEnabled(enabled)
+    }
+
+    fun setImmersiveEnabled(enabled: Boolean) {
+        appearanceStateHolder.setImmersiveEnabled(enabled)
+    }
+
+    fun onTrackChanged(
+        title: String,
+        artist: String,
+        coverUrl: String,
+        isPlaying: Boolean,
+        isLiked: Boolean,
+        trackUrl: String
+    ) {
+        val current = _uiState.value
+        val cleanCoverUrl = coverUrl.trim()
+
+        if (current.trackUrl == trackUrl && trackUrl.isNotEmpty()) {
+            val resolvedCoverUrl = cleanCoverUrl.takeIf(String::isNotBlank) ?: current.coverUrl
+            _uiState.update {
+                it.copy(isPlaying = isPlaying, isLiked = isLiked, title = title, artist = artist, coverUrl = resolvedCoverUrl)
+            }
+            if (current.isPlaying != isPlaying) {
+                manageTicker(isPlaying)
+            }
+            return
+        }
+
+        lyricsDelegate.cancelJobs()
+        lyricsDelegate.onTrackChanged(trackUrl)
+
+        _uiState.update {
+            it.copy(
+                title = title,
+                artist = artist,
+                trackUrl = trackUrl,
+                isPlaying = isPlaying,
+                isLiked = isLiked,
+                lyricsList = emptyList(),
+                lyricsError = null,
+                currentLineIndex = -1,
+                isLoadingLyrics = false,
+                coverUrl = cleanCoverUrl,
+            )
+        }
+
+        manageTicker(isPlaying)
+
+        if (cleanCoverUrl.isEmpty()) {
+            appearanceStateHolder.resetColors()
+        }
+
+        if (_uiState.value.isLyricsVisible && _uiState.value.isAutoDownloadEnabled) {
+            fetchLyrics()
+        }
+    }
+
+    fun addSearchHistory(query: String) {
+        searchHistoryWriter.addSearchHistory(query)
+    }
+
+    fun onPlaybackProgress(currentTimeSec: Int, durationSec: Int) {
+        progressTicker.onPlaybackProgress(currentTimeSec, durationSec)
+    }
+
+    fun onSeekStarted() {
+        progressTicker.onSeekStarted()
+    }
+
+    fun onSeekFinished() {
+        progressTicker.onSeekFinished()
+    }
+
+    fun handleDeepLinkAction(action: ParsedIntentAction) {
+        deepLinkHandler.handleDeepLinkAction(action)
+    }
+
+    fun deleteLyricsCache() {
+        lyricsDelegate.deleteLyricsCache()
+    }
+
+    fun manageTicker(isPlaying: Boolean) {
+        progressTicker.manageTicker(isPlaying)
+    }
+
+    fun findCurrentLineIndex(lyricsList: List<LyricsEntry>, progressMs: Long, syncOffset: Int): Int {
+        return lyricsDelegate.findCurrentLineIndex(lyricsList, progressMs, syncOffset)
+    }
+
+    fun updateLyricsProgress(progressMs: Long) {
+        lyricsDelegate.updateLyricsProgress(progressMs)
+    }
+
+    fun prepareLyricsEditText() {
+        lyricsDelegate.prepareLyricsEditText()
+    }
+
+    fun saveLyrics(text: String) {
+        lyricsDelegate.saveLyrics(text)
+    }
+
+    fun applyLyrics(songId: String, lyrics: String) {
+        if (songId.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            effectiveLyricsRepository.replaceLyrics(
+                id = songId,
+                lyrics = lyrics,
+                source = LyricsEntity.Source.USER_SELECTION.value,
+            )
+        }
+    }
+
+    fun translateLyrics(langCode: String, useAi: Boolean) {
+        lyricsDelegate.translateLyrics(langCode, useAi)
+    }
+
+    fun fetchLyrics(force: Boolean = false) {
+        lyricsDelegate.fetchLyrics(force)
+    }
+
+    fun parseLyrics(rawLyrics: String, durationMs: Long): List<LyricsEntry> {
+        return lyricsDelegate.parseLyrics(rawLyrics, durationMs)
+    }
+
+    fun setLyricsVisible(isVisible: Boolean) {
+        lyricsDelegate.setLyricsVisible(isVisible)
+    }
+
+    fun setQueueVisible(visible: Boolean) {
+        _uiState.update { it.copy(isQueueVisible = visible) }
+    }
+
+    fun refreshLyrics() {
+        lyricsDelegate.refreshLyrics()
+    }
+
+    fun togglePlayPause() {
+        playbackStateHolder.togglePlayPause()
+    }
+
+    fun seekTo(positionMs: Long) {
+        audioPlayer?.seekTo(positionMs)
+        progressTicker.onSeekFinished()
+        _playbackProgress.value = positionMs
+    }
+
+    fun playNext() {
+        playbackStateHolder.playNext()
+    }
+
+    fun playPrevious() {
+        playbackStateHolder.playPrevious()
+    }
+
+    fun toggleShuffle() {
+        playbackStateHolder.toggleShuffle()
+    }
+
+    fun toggleRepeat() {
+        playbackStateHolder.toggleRepeat()
+    }
+
+    fun toggleLike() {
+        playbackStateHolder.toggleLike()
+    }
+
+    private fun shareTrack() {
+        val trackId = _uiState.value.trackUrl
+        if (trackId.isEmpty()) return
+
+        val shareUrl = "https://music.youtube.com/watch?v=$trackId"
+        viewModelScope.launch {
+            _event.send(PlayerEvent.ShareTrack(shareUrl))
+        }
+    }
+
+    fun startRomanizationJob(entries: List<LyricsEntry>, generation: Long = lyricsDelegate.currentGeneration) {
+        lyricsDelegate.startRomanizationJob(entries, generation)
+    }
+}
+

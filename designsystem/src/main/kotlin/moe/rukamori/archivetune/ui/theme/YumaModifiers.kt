@@ -1,0 +1,467 @@
+/*
+ * Ariya (2026) | by Vicky
+ * GPL-3.0 License | Contributors: see git history
+ */
+
+package moe.rukamori.archivetune.ui.theme
+
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import moe.rukamori.archivetune.ui.haptics.LocalYumaHaptics
+import moe.rukamori.archivetune.ui.settings.SettingsAnimations
+import moe.rukamori.archivetune.ui.settings.SettingsDimensions
+
+enum class YumaSegmentPosition { Single, First, Middle, Last }
+
+fun yumaSegmentPosition(index: Int, count: Int): YumaSegmentPosition = when {
+    count <= 1 -> YumaSegmentPosition.Single
+    index == 0 -> YumaSegmentPosition.First
+    index == count - 1 -> YumaSegmentPosition.Last
+    else -> YumaSegmentPosition.Middle
+}
+
+fun yumaSegmentAlphas(position: YumaSegmentPosition): Pair<Float, Float> = when (position) {
+    YumaSegmentPosition.Single -> 0.20f to 0.04f
+    YumaSegmentPosition.First -> 0.20f to 0.08f
+    YumaSegmentPosition.Middle -> 0.08f to 0.08f
+    YumaSegmentPosition.Last -> 0.08f to 0.04f
+}
+
+@Immutable
+data class PseudoBlur(
+    val backgroundColor: Color,
+    val borderColor: Color = Color.White,
+    val shadowColor: Color = Color.Black,
+    val strokeWidth: Dp = SettingsDimensions.GlassBorderThickness,
+    val topAlpha: Float = 0.20f,
+    val bottomAlpha: Float = 0.08f,
+) {
+    companion object {
+        @Composable
+        fun default(
+            position: YumaSegmentPosition = YumaSegmentPosition.Single,
+            backgroundColor: Color = LocalYumaColors.current.glassBackground,
+            borderColor: Color = LocalYumaColors.current.glassBorder,
+            shadowColor: Color = Color.Black,
+            strokeWidth: Dp = SettingsDimensions.GlassBorderThickness,
+            topAlpha: Float? = null,
+            bottomAlpha: Float? = null,
+        ): PseudoBlur {
+            val appearance = LocalYumaAppearance.current
+            val defaultAlphas = yumaSegmentAlphas(position)
+            val effectiveStroke = if (strokeWidth == SettingsDimensions.GlassBorderThickness) {
+                appearance.borderStrokeWidth
+            } else {
+                strokeWidth
+            }
+            val resolvedTopAlpha = topAlpha ?: when (position) {
+                YumaSegmentPosition.Single, YumaSegmentPosition.First -> appearance.borderTopAlpha
+                else -> (appearance.borderTopAlpha * 0.45f).coerceAtLeast(defaultAlphas.first * 0.5f)
+            }
+            val resolvedBottomAlpha = bottomAlpha ?: when (position) {
+                YumaSegmentPosition.Single, YumaSegmentPosition.Last -> appearance.borderBottomAlpha
+                else -> defaultAlphas.second
+            }
+            return PseudoBlur(
+                backgroundColor = backgroundColor,
+                borderColor = borderColor,
+                shadowColor = shadowColor,
+                strokeWidth = effectiveStroke,
+                topAlpha = resolvedTopAlpha,
+                bottomAlpha = resolvedBottomAlpha,
+            )
+        }
+    }
+}
+
+// Two-pass glassStroke intent: top highlight + bottom chamfer in one vertical gradient, no clipRect overdraw on 120fps.
+fun Modifier.glassStroke(
+    shape: Shape,
+    strokeWidth: Dp = SettingsDimensions.GlassBorderThickness,
+    topAlpha: Float = 0.20f,
+    bottomAlpha: Float = 0.08f,
+    topColor: Color = Color.White,
+    bottomColor: Color = Color.Black
+): Modifier = this.border(
+    width = strokeWidth,
+    brush = Brush.verticalGradient(
+        0.0f to topColor.copy(alpha = topAlpha),
+        1.0f to bottomColor.copy(alpha = bottomAlpha)
+    ),
+    shape = shape
+)
+
+fun Modifier.glassBorder(
+    shape: Shape,
+    strokeWidth: Dp = SettingsDimensions.GlassBorderThickness,
+    topAlpha: Float = 0.20f,
+    bottomAlpha: Float = 0.08f,
+    baseColor: Color = Color.White
+): Modifier = glassStroke(
+    shape = shape,
+    strokeWidth = strokeWidth,
+    topAlpha = topAlpha,
+    bottomAlpha = bottomAlpha,
+    topColor = baseColor,
+    bottomColor = Color.Black
+)
+
+fun Modifier.coverBorder(
+    shape: Shape,
+    strokeWidth: Dp = SettingsDimensions.CoverBorderThickness,
+    alpha: Float = SettingsDimensions.CoverBorderAlpha,
+): Modifier = border(
+    width = strokeWidth,
+    color = Color.White.copy(alpha = alpha),
+    shape = shape,
+)
+
+@Composable
+fun Modifier.pseudoGlass(
+    shape: Shape = RoundedCornerShape(SettingsDimensions.GlassCornerRadius),
+    pseudoBlur: PseudoBlur = PseudoBlur.default(),
+): Modifier {
+    val appearance = LocalYumaAppearance.current
+    val specularBrush = remember(appearance.specularTopAlpha, appearance.specularBottomAlpha) {
+        Brush.verticalGradient(
+            0.0f to Color.White.copy(alpha = appearance.specularTopAlpha),
+            0.42f to Color.Transparent,
+            1.0f to Color.Black.copy(alpha = appearance.specularBottomAlpha)
+        )
+    }
+    val liquidBrush = if (appearance.hasLiquidSheen) {
+        remember(appearance.liquidReflectionColor) {
+            Brush.linearGradient(
+                0.0f to Color.White.copy(alpha = 0.14f),
+                0.35f to appearance.liquidReflectionColor.copy(alpha = 0.08f),
+                0.70f to Color.Transparent,
+                1.0f to appearance.liquidReflectionColor.copy(alpha = 0.06f),
+            )
+        }
+    } else {
+        null
+    }
+
+    return this
+        .clip(shape)
+        .background(pseudoBlur.backgroundColor, shape)
+        .then(if (appearance.specularTopAlpha > 0f || appearance.specularBottomAlpha > 0f) Modifier.background(specularBrush, shape) else Modifier)
+        .then(if (liquidBrush != null) Modifier.background(liquidBrush, shape) else Modifier)
+        .glassStroke(
+            shape = shape,
+            strokeWidth = pseudoBlur.strokeWidth,
+            topAlpha = pseudoBlur.topAlpha,
+            bottomAlpha = pseudoBlur.bottomAlpha,
+            topColor = pseudoBlur.borderColor,
+            bottomColor = pseudoBlur.shadowColor
+        )
+}
+
+@Composable
+fun Modifier.pseudoGlass(
+    shape: Shape = RoundedCornerShape(SettingsDimensions.GlassCornerRadius),
+    position: YumaSegmentPosition = YumaSegmentPosition.Single,
+    backgroundColor: Color = LocalYumaColors.current.glassBackground,
+    borderColor: Color = LocalYumaColors.current.glassBorder,
+    strokeWidth: Dp = SettingsDimensions.GlassBorderThickness,
+    topAlpha: Float? = null,
+    bottomAlpha: Float? = null,
+): Modifier = pseudoGlass(
+    shape = shape,
+    pseudoBlur = PseudoBlur.default(
+        position = position,
+        backgroundColor = backgroundColor,
+        borderColor = borderColor,
+        strokeWidth = strokeWidth,
+        topAlpha = topAlpha,
+        bottomAlpha = bottomAlpha,
+    )
+)
+
+@Composable
+fun Modifier.yumaGlassCard(
+    shape: Shape = RoundedCornerShape(SettingsDimensions.GlassCornerRadius),
+    backgroundColor: Color = LocalYumaColors.current.glassBackground,
+    borderColor: Color = LocalYumaColors.current.glassBorder,
+    strokeWidth: Dp = SettingsDimensions.GlassBorderThickness,
+    position: YumaSegmentPosition = YumaSegmentPosition.Single,
+    topAlpha: Float? = null,
+    bottomAlpha: Float? = null,
+): Modifier = pseudoGlass(
+    shape = shape,
+    position = position,
+    backgroundColor = backgroundColor,
+    borderColor = borderColor,
+    strokeWidth = strokeWidth,
+    topAlpha = topAlpha,
+    bottomAlpha = bottomAlpha,
+)
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.yumaClickable(
+    enabled: Boolean = true,
+    pressedScale: Float = SettingsAnimations.PressScale,
+    onLongClick: (() -> Unit)? = null,
+    immediatePress: Boolean = true,
+    onClick: () -> Unit
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val disableAnimations = LocalDisableAnimations.current
+    val haptics = LocalYumaHaptics.current
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    val currentEnabled by rememberUpdatedState(enabled)
+    val hapticOnClick = remember(haptics) {
+        {
+            if (currentEnabled) {
+                haptics.click()
+                currentOnClick()
+            }
+        }
+    }
+    val resolvedOnLongClick = remember {
+        {
+            if (currentEnabled) {
+                currentOnLongClick?.invoke()
+            }
+        }
+    }
+
+    if (disableAnimations) {
+        return if (onLongClick != null) {
+            this.combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                hapticFeedbackEnabled = false,
+                onClick = hapticOnClick,
+                onLongClick = resolvedOnLongClick,
+            )
+        } else {
+            this.clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = hapticOnClick
+            )
+        }
+    }
+
+    val scaled = this.yumaPressScale(
+        interactionSource = interactionSource,
+        pressedScale = pressedScale,
+        immediatePress = immediatePress,
+        enabled = enabled,
+    )
+
+    return if (onLongClick != null) {
+        scaled.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            hapticFeedbackEnabled = false,
+            onClick = hapticOnClick,
+            onLongClick = resolvedOnLongClick,
+        )
+    } else {
+        scaled.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClick = hapticOnClick
+        )
+    }
+}
+
+@Composable
+fun Modifier.yumaToggleable(
+    value: Boolean,
+    enabled: Boolean = true,
+    role: Role? = Role.Switch,
+    pressedScale: Float = SettingsAnimations.PressScale,
+    immediatePress: Boolean = true,
+    onValueChange: (Boolean) -> Unit,
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val disableAnimations = LocalDisableAnimations.current
+    val haptics = LocalYumaHaptics.current
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentEnabled by rememberUpdatedState(enabled)
+    val hapticOnValueChange = remember(haptics) {
+        { next: Boolean ->
+            if (currentEnabled) {
+                if (next) haptics.toggleOn() else haptics.toggleOff()
+                currentOnValueChange(next)
+            }
+        }
+    }
+
+    val scaled = if (disableAnimations || !enabled) {
+        this
+    } else {
+        this.yumaPressScale(
+            interactionSource = interactionSource,
+            pressedScale = pressedScale,
+            immediatePress = immediatePress,
+        )
+    }
+
+    return scaled.toggleable(
+        value = value,
+        enabled = enabled,
+        role = role,
+        interactionSource = interactionSource,
+        indication = null,
+        onValueChange = hapticOnValueChange,
+    )
+}
+
+@Composable
+private fun Modifier.yumaPressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float,
+    immediatePress: Boolean,
+    enabled: Boolean = true,
+): Modifier {
+    var isImmediatePressed by remember { mutableStateOf(false) }
+    val interactionPressed by interactionSource.collectIsPressedAsState()
+    val isPressed = enabled && if (immediatePress) isImmediatePressed else interactionPressed
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = if (isPressed) {
+            tween(durationMillis = 60, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1.0f))
+        } else {
+            SettingsAnimations.pressSpring()
+        },
+        label = "yumaClickScale",
+    )
+
+    val pressModifier = if (immediatePress) {
+        this.pointerInput(enabled) {
+            if (!enabled) return@pointerInput
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                isImmediatePressed = true
+                try {
+                    val slop = viewConfiguration.touchSlop
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                            ?: event.changes.firstOrNull()
+                        if (change == null || !change.pressed || change.isConsumed) {
+                            break
+                        }
+                        if ((change.position - down.position).getDistance() > slop) {
+                            break
+                        }
+                    }
+                } finally {
+                    isImmediatePressed = false
+                }
+            }
+        }
+    } else {
+        this
+    }
+
+    return pressModifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun Modifier.yumaCombinedClickable(
+    enabled: Boolean = true,
+    pressedScale: Float = SettingsAnimations.PressScale,
+    onLongClick: (() -> Unit)? = null,
+    onDoubleClick: (() -> Unit)? = null,
+    onClick: () -> Unit
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val disableAnimations = LocalDisableAnimations.current
+    val haptics = LocalYumaHaptics.current
+
+    val hapticOnClick = remember(onClick, haptics) {
+        {
+            haptics.click()
+            onClick()
+        }
+    }
+
+    val hapticOnLongClick = remember(onLongClick, haptics) {
+        onLongClick?.let {
+            {
+                haptics.longPress()
+                it()
+            }
+        }
+    }
+
+    if (disableAnimations || !enabled) {
+        return this.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onLongClick = if (onLongClick != null) hapticOnLongClick else null,
+            onDoubleClick = onDoubleClick,
+            onClick = hapticOnClick
+        )
+    }
+
+    val isPressedState = interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressedState.value) pressedScale else 1f,
+        animationSpec = if (isPressedState.value) {
+            tween(durationMillis = 60, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1.0f))
+        } else {
+            SettingsAnimations.pressSpring()
+        },
+        label = "yumaCombinedClickScale",
+    )
+
+    return this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onLongClick = if (onLongClick != null) hapticOnLongClick else null,
+            onDoubleClick = onDoubleClick,
+            onClick = hapticOnClick
+        )
+}

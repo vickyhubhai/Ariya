@@ -1,0 +1,14 @@
+/*
+ * Ariya (2026) | by Vicky
+ * ArchiveTune (2026) | Original work by © Rukamori
+ * GPL-3.0 License | Contributors: see git history
+ */
+
+package moe.rukamori.archivetune.kugou.models
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class DownloadLyricsResponse(
+    val content: String,
+)

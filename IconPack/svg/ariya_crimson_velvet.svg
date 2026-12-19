@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="12%" y1="0%" x2="88%" y2="100%">
+      <stop offset="0%" stop-color="#180812"/>
+      <stop offset="50%" stop-color="#280D21"/>
+      <stop offset="100%" stop-color="#0D050B"/>
+    </linearGradient>
+    <radialGradient id="ambientGlow" cx="50%" cy="52%" r="44%">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.38"/>
+      <stop offset="58%" stop-color="#F43F5E" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#F43F5E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leftLegGrad" x1="25%" y1="90%" x2="72%" y2="10%">
+      <stop offset="0%" stop-color="#881337"/>
+      <stop offset="55%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#FDA4AF"/>
+    </linearGradient>
+    <linearGradient id="rightLegGrad" x1="20%" y1="5%" x2="88%" y2="95%">
+      <stop offset="0%" stop-color="#FDA4AF"/>
+      <stop offset="50%" stop-color="#FFF1F2"/>
+      <stop offset="100%" stop-color="#FDA4AF"/>
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="0%" y1="40%" x2="100%" y2="75%">
+      <stop offset="0%" stop-color="#BE185D"/>
+      <stop offset="52%" stop-color="#F472B6"/>
+      <stop offset="100%" stop-color="#FCE7F3"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed adaptive background -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="264" r="224" fill="url(#ambientGlow)"/>
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#FB7185" stroke-width="2.5" stroke-opacity="0.24"/>
+
+  <!-- Soft drop shadow hugging Ariya A -->
+  <g transform="translate(0, 8)" opacity="0.16"><path d="M126,348 C113,341 108,323 116,307 L220,136 C230,119 252,113 269,122 C286,132 292,154 282,171 L178,342 C169,357 148,362 132,352 Z" fill="#000000"/><path d="M118,308 C139,264 188,242 238,260 C278,274 316,308 358,318 C377,323 391,340 388,360 C384,380 365,392 344,386 C294,372 252,332 216,317 C184,304 162,316 146,346 C137,362 117,365 106,350 C98,339 109,324 118,308 Z" fill="#000000"/><path d="M236,133 C248,117 273,117 288,133 C293,139 297,145 301,153 L391,334 C401,355 392,380 371,390 C350,400 325,391 315,370 L226,189 C217,171 221,148 236,133 Z" fill="#000000"/></g>
+
+  <!-- Left rising ribbon pillar -->
+  <path d="M126,348 C113,341 108,323 116,307 L220,136 C230,119 252,113 269,122 C286,132 292,154 282,171 L178,342 C169,357 148,362 132,352 Z"
+        fill="url(#leftLegGrad)"/>
+
+  <!-- Sweeping central crossover arch bar -->
+  <path d="M118,308 C139,264 188,242 238,260 C278,274 316,308 358,318 C377,323 391,340 388,360 C384,380 365,392 344,386 C294,372 252,332 216,317 C184,304 162,316 146,346 C137,362 117,365 106,350 C98,339 109,324 118,308 Z"
+        fill="url(#waveGrad)" fill-opacity="0.94"/>
+
+  <!-- Right translucent ribbon pillar overlapping apex and descending smoothly -->
+  <path d="M236,133 C248,117 273,117 288,133 C293,139 297,145 301,153 L391,334 C401,355 392,380 371,390 C350,400 325,391 315,370 L226,189 C217,171 221,148 236,133 Z"
+        fill="url(#rightLegGrad)" fill-opacity="0.90"/>
+
+  <!-- Top apex specular curve -->
+  <path d="M226,154 C236,131 268,125 285,146 C272,139 251,142 239,161 L226,183 C221,173 221,163 226,154 Z"
+        fill="#FFFFFF" fill-opacity="0.55"/>
+
+  <!-- Inner crossover highlight -->
+  <path d="M138,296 C164,258 206,251 247,269 C281,284 312,315 349,330 C313,322 276,294 242,279 C205,263 169,268 144,299 Z"
+        fill="#FFFFFF" fill-opacity="0.45"/>
+</svg>

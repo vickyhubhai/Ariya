@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Layered midnight-navy/subtle violet launcher background:
+     1. Base linear 145deg: #0D0D18 → #0C0C15 → #080810
+     2. Radial subtle violet glow: #1A0F2E at 35%/35% (radius 60%)
+     3. Lower ambient purple tint: #23163D at 50%/70% (radius 55%)
+     4. Deep edge vignette: #080810
+     Foreground (official Ariya A logo) is completely untouched. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Base linear gradient 145deg (#0D0D18 -> #0C0C15 -> #080810) -->
+    <path android:pathData="M0,0L108,0L108,108L0,108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="10.8"
+                android:startY="-7.6"
+                android:endX="97.2"
+                android:endY="115.6">
+                <item android:offset="0" android:color="#FF0D0D18" />
+                <item android:offset="0.5" android:color="#FF0C0C15" />
+                <item android:offset="1" android:color="#FF080810" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle radial violet glow #1A0F2E at 35%/35% -->
+    <path android:pathData="M0,0L108,0L108,108L0,108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="37.8"
+                android:centerY="37.8"
+                android:gradientRadius="65">
+                <item android:offset="0" android:color="#FF1A0F2E" />
+                <item android:offset="0.6" android:color="#801A0F2E" />
+                <item android:offset="1" android:color="#001A0F2E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Lower ambient purple tint #23163D at 50%/70% -->
+    <path android:pathData="M0,0L108,0L108,108L0,108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="75.6"
+                android:gradientRadius="60">
+                <item android:offset="0" android:color="#FF23163D" />
+                <item android:offset="0.55" android:color="#8023163D" />
+                <item android:offset="1" android:color="#0023163D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Deep edge vignette #080810 -->
+    <path android:pathData="M0,0L108,0L108,108L0,108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="76">
+                <item android:offset="0" android:color="#00080810" />
+                <item android:offset="0.55" android:color="#00080810" />
+                <item android:offset="1" android:color="#D8080810" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

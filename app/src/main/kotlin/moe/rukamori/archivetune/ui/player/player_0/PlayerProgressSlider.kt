@@ -1,0 +1,377 @@
+/*
+ * Ariya (2026) | Adapted from YumaPlayer
+ * GPL-3.0 License | Contributors: see git history
+ */
+
+package moe.rukamori.archivetune.ui.player.player_0
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import moe.rukamori.archivetune.constants.SliderStyle
+import moe.rukamori.archivetune.constants.SliderStyleKey
+import moe.rukamori.archivetune.ui.theme.LocalDisableAnimations
+import moe.rukamori.archivetune.utils.rememberEnumPreference
+import kotlin.random.Random
+
+private const val StardustParticleCount = 32
+private const val StardustFrameDelayMs = 33L
+
+private class StardustDriftParticle(
+    var normX: Float,
+    var normY: Float,
+    val vx: Float,
+    val vy: Float,
+    val radiusScale: Float,
+    val alpha: Float,
+)
+
+private class StardustDrawCache {
+    var cachedWidth: Float = -1f
+    var cachedAccent: Color = Color.Unspecified
+    var activeBrush: Brush? = null
+    var cachedGlowRadius: Float = -1f
+    var glowBrush: Brush? = null
+    var cachedClipHeight: Float = -1f
+    var cachedClipWidth: Float = -1f
+    val capsulePath: Path = Path()
+}
+
+private fun wrapUnit(v: Float): Float = if (v < 0f) 1f else if (v > 1f) 0f else v
+
+@Composable
+internal fun PlayerProgressSlider(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    onValueChangeStarted: () -> Unit,
+    onValueChangeFinished: () -> Unit,
+    accentColor: Color,
+    progressFractionProvider: () -> Float,
+    trackKey: String,
+    markerMs: Long?,
+    partMarksMs: List<Long> = emptyList(),
+    durationMs: Long,
+    maxRange: Float,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val sliderStyle by rememberEnumPreference(SliderStyleKey, defaultValue = SliderStyle.Stardust)
+    val isStardust = sliderStyle == SliderStyle.Stardust
+    val disableAnimations = LocalDisableAnimations.current
+
+    var isPressed by remember { mutableStateOf(false) }
+    var isDragged by remember { mutableStateOf(false) }
+    val isInteracting = isPressed || isDragged
+
+    val trackHeight by animateDpAsState(
+        targetValue = if (isStardust) {
+            if (isInteracting) 15.dp else 10.dp
+        } else {
+            if (isInteracting) 7.dp else 4.dp
+        },
+        animationSpec = tween(durationMillis = 250),
+        label = "PlayerProgressSliderTrackHeight",
+    )
+
+    val particles = remember(isStardust) {
+        if (!isStardust) {
+            emptyList()
+        } else {
+            val rng = Random(42)
+            List(StardustParticleCount) {
+                StardustDriftParticle(
+                    normX = rng.nextFloat(),
+                    normY = rng.nextFloat(),
+                    vx = (rng.nextFloat() - 0.5f) * 0.25f,
+                    vy = (rng.nextFloat() - 0.5f) * 0.45f,
+                    radiusScale = 0.55f + rng.nextFloat() * 0.85f,
+                    alpha = 0.30f + rng.nextFloat() * 0.65f,
+                )
+            }
+        }
+    }
+    var particleFrame by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(isStardust, disableAnimations) {
+        if (!isStardust || disableAnimations) return@LaunchedEffect
+        while (isActive) {
+            delay(StardustFrameDelayMs)
+            for (i in particles.indices) {
+                val p = particles[i]
+                p.normX = wrapUnit(p.normX + p.vx * 0.033f)
+                p.normY = wrapUnit(p.normY + p.vy * 0.033f)
+            }
+            particleFrame++
+        }
+    }
+    val stardustCache = remember { StardustDrawCache() }
+    val stardustGlowColors = remember { listOf(Color.White.copy(alpha = 0.28f), Color.Transparent) }
+
+    val targetMarkerStart = if (markerMs != null && durationMs > 0L && maxRange > 0f) {
+        (markerMs / maxRange).coerceIn(0f, 1f)
+    } else {
+        1f
+    }
+    val markerStartAnimatable = remember(trackKey, durationMs) { Animatable(targetMarkerStart) }
+    LaunchedEffect(trackKey, durationMs, targetMarkerStart) {
+        markerStartAnimatable.animateTo(
+            targetValue = targetMarkerStart,
+            animationSpec = tween(durationMillis = 220, easing = LinearEasing),
+        )
+    }
+
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentOnValueChangeStarted by rememberUpdatedState(onValueChangeStarted)
+    val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
+    val currentValueRange by rememberUpdatedState(valueRange)
+
+    val rangeSpan = valueRange.endInclusive - valueRange.start
+    val currentFraction = if (rangeSpan > 0f) {
+        ((value - valueRange.start) / rangeSpan).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(PlayerSeekBarDefaults.TouchTargetHeight)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(currentFraction, 0f..1f)
+            }
+            .then(
+                if (enabled) {
+                    Modifier
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    isPressed = true
+                                    val released = tryAwaitRelease()
+                                    isPressed = false
+                                    if (released) {
+                                        currentOnValueChangeFinished()
+                                    }
+                                },
+                                onTap = { offset ->
+                                    currentOnValueChangeStarted()
+                                    val range = currentValueRange
+                                    val span = range.endInclusive - range.start
+                                    val fraction = if (size.width > 0) (offset.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
+                                    val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
+                                    currentOnValueChange(newValue)
+                                    currentOnValueChangeFinished()
+                                },
+                            )
+                        }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures(
+                                onDragStart = { offset ->
+                                    isPressed = false
+                                    isDragged = true
+                                    currentOnValueChangeStarted()
+                                    val range = currentValueRange
+                                    val span = range.endInclusive - range.start
+                                    val fraction = if (size.width > 0) (offset.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
+                                    val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
+                                    currentOnValueChange(newValue)
+                                },
+                                onHorizontalDrag = { change, _ ->
+                                    change.consume()
+                                    val range = currentValueRange
+                                    val span = range.endInclusive - range.start
+                                    val fraction = if (size.width > 0) (change.position.x / size.width.toFloat()).coerceIn(0f, 1f) else 0f
+                                    val newValue = if (span > 0f) (range.start + fraction * span).coerceIn(range) else range.start
+                                    currentOnValueChange(newValue)
+                                },
+                                onDragEnd = {
+                                    isDragged = false
+                                    currentOnValueChangeFinished()
+                                },
+                                onDragCancel = {
+                                    isDragged = false
+                                    currentOnValueChangeFinished()
+                                },
+                            )
+                        }
+                } else Modifier
+            ),
+    ) {
+        val trackHeightPx = trackHeight.toPx()
+        val top = (size.height - trackHeightPx) / 2f
+
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.2f),
+            topLeft = Offset(0f, top),
+            size = Size(size.width, trackHeightPx),
+            cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f),
+        )
+
+        val animatedMarkerStart = markerStartAnimatable.value
+        if (animatedMarkerStart < 0.999f) {
+            val startX = size.width * animatedMarkerStart
+            drawRoundRect(
+                color = accentColor.copy(alpha = 0.45f),
+                topLeft = Offset(startX, top),
+                size = Size(size.width - startX, trackHeightPx),
+                cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f),
+            )
+        }
+
+        val fraction = progressFractionProvider()
+        val fillWidth = size.width * fraction
+        val cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
+
+        if (isStardust) {
+            @Suppress("UNUSED_EXPRESSION")
+            particleFrame
+
+            val activeWidth = size.width.coerceAtLeast(1f)
+            val activeBrush =
+                if (stardustCache.activeBrush != null &&
+                    stardustCache.cachedWidth == activeWidth &&
+                    stardustCache.cachedAccent == accentColor
+                ) {
+                    stardustCache.activeBrush!!
+                } else {
+                    Brush.horizontalGradient(
+                        colorStops = arrayOf(
+                            0f to lerp(Color.Black, accentColor, 0.45f),
+                            0.60f to accentColor,
+                            1f to lerp(accentColor, Color.White, 0.28f),
+                        ),
+                        startX = 0f,
+                        endX = activeWidth,
+                    ).also {
+                        stardustCache.cachedWidth = activeWidth
+                        stardustCache.cachedAccent = accentColor
+                        stardustCache.activeBrush = it
+                    }
+                }
+
+            val glowRadius = trackHeightPx * 0.65f
+            val glowBrush =
+                if (stardustCache.glowBrush != null && stardustCache.cachedGlowRadius == glowRadius) {
+                    stardustCache.glowBrush!!
+                } else {
+                    Brush.radialGradient(
+                        colors = stardustGlowColors,
+                        center = Offset.Zero,
+                        radius = glowRadius,
+                    ).also {
+                        stardustCache.cachedGlowRadius = glowRadius
+                        stardustCache.glowBrush = it
+                    }
+                }
+
+            if (stardustCache.cachedClipHeight != trackHeightPx || stardustCache.cachedClipWidth != size.width) {
+                stardustCache.cachedClipHeight = trackHeightPx
+                stardustCache.cachedClipWidth = size.width
+                stardustCache.capsulePath.reset()
+                stardustCache.capsulePath.addRoundRect(
+                    RoundRect(0f, top, size.width, top + trackHeightPx, cornerRadius),
+                )
+            }
+
+            clipPath(stardustCache.capsulePath) {
+                if (fillWidth > 0.5f) {
+                    drawRoundRect(
+                        brush = activeBrush,
+                        topLeft = Offset(0f, top),
+                        size = Size(fillWidth, trackHeightPx),
+                        cornerRadius = cornerRadius,
+                    )
+                    val baseParticleRadius = 1.4.dp.toPx()
+                    val particleReveal = ((fraction - 0.04f) / 0.25f).coerceIn(0f, 1f)
+                    if (particleReveal > 0f) {
+                        clipRect(left = 0f, top = top, right = fillWidth, bottom = top + trackHeightPx) {
+                            for (i in particles.indices) {
+                                val p = particles[i]
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = baseParticleRadius * p.radiusScale,
+                                    center = Offset(p.normX * fillWidth, top + p.normY * trackHeightPx),
+                                    alpha = p.alpha * 0.85f * particleReveal,
+                                )
+                            }
+                        }
+                    }
+                    val tipX = (fillWidth.coerceIn(0f, size.width) - trackHeightPx * 0.25f).coerceAtLeast(0f)
+                    val centerY = size.height / 2f
+                    translate(left = tipX, top = centerY) {
+                        drawCircle(
+                            brush = glowBrush,
+                            radius = glowRadius,
+                            center = Offset.Zero,
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = trackHeightPx * 0.28f,
+                            center = Offset.Zero,
+                        )
+                    }
+                }
+            }
+        } else {
+            drawRoundRect(
+                color = if (isInteracting) accentColor else Color.White,
+                topLeft = Offset(0f, top),
+                size = Size(fillWidth, trackHeightPx),
+                cornerRadius = cornerRadius,
+            )
+        }
+
+        if (partMarksMs.isNotEmpty() && maxRange > 0f) {
+            val markRadius = 1.5.dp.toPx()
+            val markHaloRadius = markRadius + 1.dp.toPx()
+            val centerY = size.height / 2f
+            partMarksMs.forEach { markMs ->
+                val x = (markMs / maxRange).coerceIn(0f, 1f) * size.width
+                if (x > markHaloRadius && x < size.width - markHaloRadius) {
+                    drawCircle(
+                        color = Color.Black.copy(alpha = 0.35f),
+                        radius = markHaloRadius,
+                        center = Offset(x, centerY),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.9f),
+                        radius = markRadius,
+                        center = Offset(x, centerY),
+                    )
+                }
+            }
+        }
+    }
+}

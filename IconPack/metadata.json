@@ -1,0 +1,58 @@
+[
+  {
+    "Id": "ariya_amethyst",
+    "Name": "Ariya Amethyst",
+    "Author": "Ariya",
+    "Source": "ariya_amethyst.svg",
+    "BackgroundMode": "integrated",
+    "BackgroundColor": "#0D0D18"
+  },
+  {
+    "Id": "ariya_midnight_pulse",
+    "Name": "Midnight Pulse",
+    "Author": "Ariya",
+    "Source": "ariya_midnight_pulse.svg",
+    "BackgroundMode": "integrated",
+    "BackgroundColor": "#05070E"
+  },
+  {
+    "Id": "ariya_crimson_velvet",
+    "Name": "Crimson Velvet",
+    "Author": "Ariya",
+    "Source": "ariya_crimson_velvet.svg",
+    "BackgroundMode": "integrated",
+    "BackgroundColor": "#180812"
+  },
+  {
+    "Id": "ariya_cyber_mint",
+    "Name": "Cyber Mint",
+    "Author": "Ariya",
+    "Source": "ariya_cyber_mint.svg",
+    "BackgroundMode": "integrated",
+    "BackgroundColor": "#051414"
+  },
+  {
+    "Id": "ariya_solar_gold",
+    "Name": "Solar Gold",
+    "Author": "Ariya",
+    "Source": "ariya_solar_gold.svg",
+    "BackgroundMode": "integrated",
+    "BackgroundColor": "#140F07"
+  },
+  {
+    "Id": "ariya_oled_mono",
+    "Name": "OLED Monochrome",
+    "Author": "Ariya",
+    "Source": "ariya_oled_mono.svg",
+    "BackgroundMode": "integrated",
+    "BackgroundColor": "#000000"
+  },
+  {
+    "Id": "ariya_frost_light",
+    "Name": "Frost Light",
+    "Author": "Ariya",
+    "Source": "ariya_frost_light.svg",
+    "BackgroundMode": "integrated",
+    "BackgroundColor": "#FAF8FF"
+  }
+]
