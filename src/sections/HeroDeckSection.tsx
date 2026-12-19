@@ -3,7 +3,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Github, Pause, Play, Sparkles } from "lucide-react";
+import { Download, Github, Pause, Play, Sparkles, Star } from "lucide-react";
 import {
   AMBIENT_PRESETS,
   type AmbientPreset,
@@ -39,11 +39,15 @@ interface HeroDeckSectionProps {
   onSelectAmbientPreset: (preset: AmbientPreset) => void;
   onSelectReplayShape: (shape: ReplayIntroShape) => void;
   onReplayIntro: (shape: ReplayIntroShape) => void;
+  onPlayConstellation: () => void;
   onOpenMobilePlayer: () => void;
   onActionClick: (pitch?: number) => void;
 }
 
-const SHAPE_LABELS: Record<ReplayIntroShape, LocaleKey> = {
+const SHAPE_LABELS: Record<
+  Extract<ReplayIntroShape, "wave" | "lightning">,
+  LocaleKey
+> = {
   wave: "intro_shape_wave",
   lightning: "intro_shape_lightning",
 };
@@ -76,6 +80,7 @@ export function HeroDeckSection({
   onSelectAmbientPreset,
   onSelectReplayShape,
   onReplayIntro,
+  onPlayConstellation,
   onOpenMobilePlayer,
   onActionClick,
 }: HeroDeckSectionProps) {
@@ -242,6 +247,22 @@ export function HeroDeckSection({
                     aria-hidden="true"
                   />
                   <span>{t("cta_replay_intro")}</span>
+                </DotButton>
+
+                {/* Constellation "A" play button — sits before WAVE/LIGHTNING */}
+                <DotButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    onActionClick(1.15);
+                    onPlayConstellation();
+                  }}
+                >
+                  <Star
+                    className="h-3.5 w-3.5 text-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                  <span>{t("cta_constellation")}</span>
                 </DotButton>
 
                 <div

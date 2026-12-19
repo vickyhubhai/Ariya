@@ -4,22 +4,26 @@
 
 export type SplashPhase = "dust" | "gather" | "ignite" | "burst" | "idle";
 
-export type SplashShape = "wave" | "lightning";
+export type SplashShape = "wave" | "lightning" | "constellation";
 
 export const SPLASH_SHAPES: readonly SplashShape[] = [
   "wave",
   "lightning",
+  "constellation",
 ] as const;
 
 export const SplashConfig = {
   MAX_MEMBERS: 96,
   SLOTS_LIGHTNING: 40,
   SLOTS_WAVE: 48,
+  SLOTS_CONSTELLATION: 28,
 
   getSlotCount(shape: SplashShape): number {
     switch (shape) {
       case "lightning":
         return this.SLOTS_LIGHTNING;
+      case "constellation":
+        return this.SLOTS_CONSTELLATION;
       case "wave":
       default:
         return this.SLOTS_WAVE;

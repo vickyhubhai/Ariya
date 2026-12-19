@@ -26,6 +26,33 @@ interface SubPathDefinition {
   closed: boolean;
 }
 
+/**
+ * Ariya constellation "A" outline (normalized −0.65..0.65 space), ported from
+ * the reference AriyaConstellationSplash: 25-point outer A contour + inner
+ * triangle. Converted to a 200×200 SVG box for the shared slot sampler.
+ */
+const CONSTELLATION_OUTER: ReadonlyArray<readonly [number, number]> = [
+  [-0.085, -0.585], [0.085, -0.585], [0.245, -0.455], [0.325, -0.305],
+  [0.405, -0.155], [0.485, -0.015], [0.555, 0.155], [0.618, 0.318],
+  [0.628, 0.468], [0.515, 0.602], [0.305, 0.488], [0.195, 0.465],
+  [0.075, 0.36], [-0.04, 0.255], [-0.185, 0.345], [-0.298, 0.48],
+  [-0.428, 0.595], [-0.592, 0.558], [-0.648, 0.372], [-0.572, 0.242],
+  [-0.518, 0.082], [-0.418, -0.055], [-0.338, -0.205], [-0.254, -0.358],
+  [-0.168, -0.51],
+];
+const CONSTELLATION_INNER: ReadonlyArray<readonly [number, number]> = [
+  [-0.005, -0.195], [0.068, -0.032], [-0.072, -0.032],
+];
+
+function constellationPath(
+  pts: ReadonlyArray<readonly [number, number]>
+): string {
+  const coords = pts.map(
+    ([x, y]) => `${(x * 100 + 100).toFixed(1)} ${(y * 100 + 100).toFixed(1)}`
+  );
+  return `M${coords.join(" L")} Z`;
+}
+
 const SHAPE_SVG_PATHS: Record<SplashShape, SubPathDefinition[]> = {
   // Audio waveform silhouette (default Constellation Intro shape)
   wave: [
@@ -41,6 +68,11 @@ const SHAPE_SVG_PATHS: Record<SplashShape, SubPathDefinition[]> = {
       closed: true,
     },
   ],
+  // Ariya "A" constellation outline + inner triangle (reference port)
+  constellation: [
+    { d: constellationPath(CONSTELLATION_OUTER), closed: true },
+    { d: constellationPath(CONSTELLATION_INNER), closed: true },
+  ],
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -55,6 +87,9 @@ export function getSplashBoxSize(
   height: number
 ): number {
   const minDim = Math.min(width, height);
+  if (shape === "constellation") {
+    return Math.min(SplashConfig.Effects.TARGET_SIZE_PX * 1.08, minDim * 0.5);
+  }
   return shape === "wave"
     ? Math.min(SplashConfig.Effects.TARGET_SIZE_PX, minDim * 0.42)
     : Math.min(SplashConfig.Effects.TARGET_SIZE_PX * 0.94, minDim * 0.38);

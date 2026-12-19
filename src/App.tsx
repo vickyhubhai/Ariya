@@ -136,6 +136,15 @@ export default function App() {
     setIntroActive(false);
   }, []);
 
+  // Constellation "A" formation (reference animation): plays without
+  // changing the selected WAVE/LIGHTNING replay shape.
+  const handlePlayConstellation = useCallback(() => {
+    setIntroShape("constellation");
+    setIntroActive(true);
+    setIntroForced(true);
+    setIntroRunId((id) => id + 1);
+  }, []);
+
   const handleReplayIntro = useCallback((shape: ReplayIntroShape) => {
     setReplayShape(shape);
     setIntroShape(shape);
@@ -305,6 +314,7 @@ export default function App() {
           onSelectAmbientPreset={setAmbientPreset}
           onSelectReplayShape={setReplayShape}
           onReplayIntro={handleReplayIntro}
+          onPlayConstellation={handlePlayConstellation}
           onOpenMobilePlayer={handleOpenMobilePlayerFromHero}
           onActionClick={deck.triggerClick}
         />
