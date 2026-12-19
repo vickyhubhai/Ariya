@@ -51,6 +51,10 @@ export default function App() {
 
   const [introActive, setIntroActive] = useState(true);
   const [introRunId, setIntroRunId] = useState(0);
+  // False for the automatic page-load intro (respects reduced-motion);
+  // set true on explicit Replay / WAVE / LIGHTNING clicks so the
+  // user-requested animation always plays.
+  const [introForced, setIntroForced] = useState(false);
   const [introShape, setIntroShape] = useState<SplashShape>("lightning");
   const [replayShape, setReplayShape] = useState<ReplayIntroShape>("lightning");
   const [ambientPreset, setAmbientPreset] =
@@ -136,6 +140,7 @@ export default function App() {
     setReplayShape(shape);
     setIntroShape(shape);
     setIntroActive(true);
+    setIntroForced(true);
     // Bump the run id so ConstellationIntro remounts and restarts even when
     // the same shape is replayed while the intro is already playing.
     setIntroRunId((id) => id + 1);
@@ -286,6 +291,7 @@ export default function App() {
         key={introRunId}
         active={introActive}
         shape={introShape}
+        forcePlay={introForced}
         onComplete={handleIntroComplete}
       />
 

@@ -240,12 +240,12 @@ export function ReleaseFooterSection({
         </div>
       </section>
 
-      <footer className="glass-clear yds-footer-safe-pad border-t border-[var(--border-hairline)] pt-6">
+      <footer className="glass-clear yds-footer-safe-pad border-t border-[var(--border-hairline)] pt-5">
         {/* Three independent sections on desktop: brand/credits (left),
             reserved center track for the viewport-centered floating music
             player (36rem, matching its max width), links (right).
             Stacks cleanly on mobile/tablet. */}
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center justify-items-center gap-4 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] lg:justify-items-stretch">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center justify-items-center gap-3 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] lg:justify-items-stretch">
           {/* LEFT: brand lockup + credits */}
           <div className="flex flex-col items-center gap-1 text-center lg:items-start lg:text-left">
             <div className="flex items-center gap-2">

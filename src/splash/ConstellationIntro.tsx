@@ -13,12 +13,19 @@ interface ConstellationIntroProps {
   active: boolean;
   shape: SplashShape;
   onComplete: () => void;
+  /**
+   * True when the user explicitly pressed Replay / WAVE / LIGHTNING.
+   * The automatic page-load intro still respects prefers-reduced-motion,
+   * but an explicit user request always plays the animation.
+   */
+  forcePlay?: boolean;
 }
 
 export function ConstellationIntro({
   active,
   shape,
   onComplete,
+  forcePlay = false,
 }: ConstellationIntroProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [overlayOpacity, setOverlayOpacity] = useState(1);
@@ -29,7 +36,7 @@ export function ConstellationIntro({
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
+    if (prefersReduced && !forcePlay) {
       onComplete();
       return;
     }
@@ -107,7 +114,7 @@ export function ConstellationIntro({
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [active, shape, onComplete]);
+  }, [active, shape, onComplete, forcePlay]);
 
   if (!active) return null;
 

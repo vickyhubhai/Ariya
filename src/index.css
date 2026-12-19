@@ -404,17 +404,16 @@
   );
 }
 
-/* Safe-area bottom clearance for footer when FloatingMiniPlayer is pinned on mobile */
+/* Safe-area bottom clearance for footer when FloatingMiniPlayer is pinned.
+   Sized just past the player footprint (bottom-4 + ~100px tall) so the
+   footer stays as short as possible while never being covered. */
 .yds-footer-safe-pad {
-  padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {
   .yds-footer-safe-pad {
-    /* Clear the viewport-centered floating mini player (bottom-4 + ~100px
-       tall) so it never covers footer text; it sits in this padded zone
-       inside the footer's reserved center column. */
-    padding-bottom: 8.75rem;
+    padding-bottom: 7.75rem;
   }
 }
 
