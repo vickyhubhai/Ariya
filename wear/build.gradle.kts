@@ -71,7 +71,12 @@ android {
 dependencies {
     implementation(project(":core"))
 
-    implementation(platform(libs.compose.bom))
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.ui)
+    implementation(libs.compose.material3)
+    implementation(libs.activity)
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.compose.material3)
     implementation(libs.wear.compose.navigation)
