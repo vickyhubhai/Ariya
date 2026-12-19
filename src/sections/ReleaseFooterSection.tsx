@@ -250,11 +250,11 @@ export function ReleaseFooterSection({
           <div className="flex flex-col items-center gap-1 text-center lg:items-start lg:text-left">
             <div className="flex items-center gap-2">
               <AriyaLogoMark className="h-6 w-6" />
-              <span className="font-display text-base font-bold tracking-tight text-[var(--text-primary)]">
+              <span className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)]">
                 {t("brand_name")}
               </span>
             </div>
-            <span className="font-mono text-xs text-[var(--text-muted)]">
+            <span className="font-mono text-sm leading-relaxed text-[var(--text-muted)]">
               {t("footer_copyright")}
             </span>
           </div>
@@ -265,7 +265,7 @@ export function ReleaseFooterSection({
           <div aria-hidden="true" className="hidden lg:block" />
 
           {/* RIGHT: footer navigation links */}
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 font-mono text-xs text-[var(--text-secondary)] lg:justify-end">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-sm text-[var(--text-secondary)] lg:justify-end">
             <a
               href={RELEASES_URL}
               target="_blank"
@@ -291,7 +291,7 @@ export function ReleaseFooterSection({
               onClick={onActionClick}
               className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
             >
-              <DiscordIcon className="h-3.5 w-3.5" />
+              <DiscordIcon className="h-4 w-4" />
               <span>Discord</span>
             </a>
             <a
@@ -301,7 +301,7 @@ export function ReleaseFooterSection({
               onClick={onActionClick}
               className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
             >
-              <Instagram className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Instagram className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>@iamvicky.root</span>
             </a>
             <a

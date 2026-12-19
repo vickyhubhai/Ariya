@@ -12,9 +12,9 @@ export const SPLASH_SHAPES: readonly SplashShape[] = [
 ] as const;
 
 export const SplashConfig = {
-  MAX_MEMBERS: 64,
-  SLOTS_LIGHTNING: 24,
-  SLOTS_WAVE: 28,
+  MAX_MEMBERS: 96,
+  SLOTS_LIGHTNING: 40,
+  SLOTS_WAVE: 48,
 
   getSlotCount(shape: SplashShape): number {
     switch (shape) {
@@ -93,13 +93,13 @@ export const SplashConfig = {
     STAR_STAGGER_MS: 48,
     MAX_HALO_PX: 28,
     LINK_DISTANCE_PX: 150,
-    TARGET_SIZE_PX: 210,
+    TARGET_SIZE_PX: 272,
   },
 
   Look: {
     LINK_BINS: 16,
     Links: {
-      LINE_WIDTH_PX: 1.5,
+      LINE_WIDTH_PX: 1.7,
       APPEAR_MIN_FORM: 0.45,
       APPEAR_RANGE: 0.55,
       RAW_ALPHA_FACTOR: 0.72,

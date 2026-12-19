@@ -308,6 +308,12 @@ export class SplashEngine {
       const igniteProgress = clamp(this.phaseElapsedMs / igniteLimit, 0, 1);
       this.gleamProgress = clamp(igniteProgress / 0.75, 0, 1);
 
+      // Lightning breathes with a slow, subtle energy pulse during ignite
+      // (smooth sine, no flicker), layered under the renderer's gleam sweep.
+      if (this.shape === "lightning") {
+        this.particleAlpha = 0.94 + 0.06 * Math.sin(nowMs * 0.012);
+      }
+
       const pinchT = clamp((igniteProgress - 0.6) / 0.4, 0, 1);
       const pinch = 1 - pinchT * pinchT * 0.18;
       const c = getSplashCenter(this.width, this.height);
@@ -379,13 +385,22 @@ export class SplashEngine {
 
     for (const p of this.particles) {
       if (!isBursting && p.isMember && (isForming || this.formStrength > 0)) {
-        const dx = p.targetX - p.x;
-        const dy = p.targetY - p.y;
+        // Wave formation flows gently along sine currents, scaled by form
+        // strength so it settles in smoothly and stays inside the logo area.
+        let flowTx = p.targetX;
+        let flowTy = p.targetY;
+        if (this.shape === "wave" && isForming) {
+          const amp = this.formStrength;
+          flowTx += Math.sin(nowMs * 0.004 + p.targetX * 0.02) * 2 * amp;
+          flowTy += Math.cos(nowMs * 0.0032 + p.targetX * 0.015) * 4 * amp;
+        }
+        const dx = flowTx - p.x;
+        const dy = flowTy - p.y;
         const distSq = dx * dx + dy * dy;
 
         if (distSq < 0.25) {
-          p.x = p.targetX;
-          p.y = p.targetY;
+          p.x = flowTx;
+          p.y = flowTy;
           p.vx = 0;
           p.vy = 0;
           p.isLocked = true;

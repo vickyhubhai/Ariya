@@ -8,7 +8,6 @@ import {
   AMBIENT_PRESETS,
   type AmbientPreset,
 } from "../components/AmbientBackdrop";
-import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
 import { DotButton } from "../components/ui/DotButton";
 import { MagneticButton } from "../components/ui/MagneticButton";
 import { t, type LocaleKey } from "../locales/i18n";
@@ -244,14 +243,6 @@ export function HeroDeckSection({
                   />
                   <span>{t("cta_replay_intro")}</span>
                 </DotButton>
-
-                {/* Ariya brand lockup beside the WAVE / LIGHTNING controls */}
-                <span className="flex items-center gap-1.5 pr-1" aria-hidden="true">
-                  <AriyaLogoMark className="h-5 w-5" />
-                  <span className="font-display text-sm font-bold tracking-tight text-[var(--text-primary)]">
-                    {t("brand_name")}
-                  </span>
-                </span>
 
                 <div
                   role="radiogroup"
