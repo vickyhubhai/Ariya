@@ -125,7 +125,7 @@ export default function PrivacyPage() {
         </LegalLink>
         ,{" "}
         <LegalLink href="https://github.com/vickyhubhai/Ariya">GitHub</LegalLink>
-        , Telegram, Obtainium, and Weblate. Those services are operated by
+        , Discord, Obtainium, and Weblate. Those services are operated by
         their respective owners and have their own privacy policies, which we
         encourage you to review.
       </LegalP>

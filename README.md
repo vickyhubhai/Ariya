@@ -24,7 +24,8 @@ Licensed under the [GNU General Public License v3.0](LICENSE). Feel free to fork
 - **Website:** https://ariyamusic.us.ci/
 - **Privacy:** https://ariyamusic.us.ci/privacy
 - **Terms:** https://ariyamusic.us.ci/terms
-- **Instagram:** https://instagram.com/itsvicky.root
+- **Discord:** https://discord.gg/RxctvdG8zR
+- **Instagram:** https://www.instagram.com/iamvicky.root/
 - **Buy Me a Coffee:** https://buymeacoffee.com/terrorbhai
 - **GitHub:** https://github.com/vickyhubhai
 - **Repository:** https://github.com/vickyhubhai/Ariya

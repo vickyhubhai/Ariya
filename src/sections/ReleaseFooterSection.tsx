@@ -2,9 +2,10 @@
  * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
-import { Download, Github, Send, Smartphone, Star, Tag } from "lucide-react";
+import { Download, Github, Instagram, Smartphone, Star, Tag } from "lucide-react";
 import { motion } from "motion/react";
 import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
+import { DiscordIcon } from "../components/ui/DiscordIcon";
 import { DotButton } from "../components/ui/DotButton";
 import { DotSurface } from "../components/ui/DotSurface";
 import { MagneticButton } from "../components/ui/MagneticButton";
@@ -13,16 +14,16 @@ import { t } from "../locales/i18n";
 import { useGithubStats } from "../utils/useGithubStats";
 import { staggerItemCard } from "../motion/motionSystem";
 import {
+  DISCORD_URL,
+  INSTAGRAM_URL,
   PLAY_STORE_URL,
   PRIVACY_URL,
   RELEASES_URL,
   REPO_URL,
   TERMS_URL,
-  WEBSITE_URL,
 } from "./TopBar";
 
 const LICENSE_URL = "https://github.com/vickyhubhai/Ariya/blob/main/LICENSE";
-const TELEGRAM_URL = "https://t.me/ariya_music";
 const OBTAINIUM_URL =
   "https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/vickyhubhai/Ariya";
 const WEBLATE_URL = "https://hosted.weblate.org/engage/ariya/";
@@ -199,14 +200,14 @@ export function ReleaseFooterSection({
                       <DotButton
                         variant="secondary"
                         size="sm"
-                        href={TELEGRAM_URL}
+                        href={DISCORD_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={onActionClick}
                         className="whitespace-nowrap"
                       >
-                        <Send className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>Telegram</span>
+                        <DiscordIcon className="h-3.5 w-3.5" />
+                        <span>Discord</span>
                       </DotButton>
 
                       <DotButton
@@ -266,22 +267,24 @@ export function ReleaseFooterSection({
               {t("footer_links_source")}
             </a>
             <a
-              href={TELEGRAM_URL}
+              href={DISCORD_URL}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
+              className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
             >
-              Ariya Community
+              <DiscordIcon className="h-3.5 w-3.5" />
+              <span>Discord</span>
             </a>
             <a
-              href={WEBSITE_URL}
+              href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
+              className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
             >
-              Website
+              <Instagram className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>@iamvicky.root</span>
             </a>
             <a
               href={LICENSE_URL}

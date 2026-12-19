@@ -94,7 +94,7 @@ export default function TermsPage() {
         or take responsibility for them, their content, or their
         availability. Only connect sources you trust and are authorized to
         use, and at your own risk. The same applies to external links from
-        this site, including Google Play, GitHub, Telegram, Obtainium, and
+        this site, including Google Play, GitHub, Discord, Obtainium, and
         Weblate.
       </LegalP>
 
