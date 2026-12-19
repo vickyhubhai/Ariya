@@ -38,15 +38,21 @@ val remoteUsageConfig =
     localProperties.getProperty("REMOTE_USAGE_CONFIG")
         ?: System.getenv("REMOTE_USAGE_CONFIG")
         ?: ""
-val releaseKeystoreFile = rootProject.file("app/keystore/release.keystore")
+val releaseKeystoreFile =
+    System.getenv("ARIYA_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { file(it) }
+        ?: rootProject.file("app/keystore/release.keystore")
 val releaseStorePassword =
     localProperties.getProperty("STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("ARIYA_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
         ?: System.getenv("STORE_PASSWORD")?.takeIf { it.isNotBlank() }
 val releaseKeyAlias =
     localProperties.getProperty("ALIAS")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("ARIYA_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
         ?: System.getenv("ALIAS")?.takeIf { it.isNotBlank() }
 val releaseKeyPassword =
     localProperties.getProperty("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("ARIYA_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
         ?: System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() }
 
 val hasReleaseSigningConfig =

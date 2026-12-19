@@ -140,10 +140,18 @@ dependencies {
     implementation(project(":ariya"))
     // BotGuard, for the PoTokens YouTube's web clients need: the phone runs it in an Android
     // WebView, the desktop in JavaFX's (WebKit). Per-platform jars carry the natives.
+    val targetIsArm64 = targetArch == "arm64"
     val javafxClassifier = when (targetOs) {
-        "windows" -> "win"
-        "macos" -> if (isArm64) "mac-aarch64" else "mac"
-        else -> "linux"
+        "windows" -> {
+            if (targetIsArm64) {
+                error("Windows ARM64 desktop builds are blocked: Compose Desktop Skiko/JavaFX/FFmpeg native artifacts are not published for windows-arm64 in this dependency graph. Do not bundle x64 natives as ARM64.")
+            }
+            "win"
+        }
+        "macos" -> if (targetIsArm64) "mac-aarch64" else "mac"
+        else -> {
+            if (targetIsArm64) "linux-aarch64" else "linux"
+        }
     }
     listOf("base", "graphics", "controls", "media", "web").forEach { module ->
         implementation("org.openjfx:javafx-$module:21.0.10:$javafxClassifier")
@@ -174,8 +182,8 @@ dependencies {
     implementation(
         when (targetOs) {
             "windows" -> compose.desktop.windows_x64
-            "macos" -> if (isArm64) compose.desktop.macos_arm64 else compose.desktop.macos_x64
-            else -> compose.desktop.linux_x64
+            "macos" -> if (targetIsArm64) compose.desktop.macos_arm64 else compose.desktop.macos_x64
+            else -> if (targetIsArm64) compose.desktop.linux_arm64 else compose.desktop.linux_x64
         }
     )
 

@@ -66,8 +66,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Compile Wear OS module
-        run: ./gradlew --no-daemon :wear:compileReleaseKotlin
+      - name: Compile Wear OS module and build debug APK
+        run: ./gradlew --no-daemon :wear:compileDebugKotlin :wear:testDebugUnitTest :wear:assembleDebug
 
   desktop:
     runs-on: ${{ matrix.os }}
@@ -128,7 +128,8 @@ jobs:
           test -n "$files" || { echo "::error::No desktop artifacts staged"; exit 1; }
           echo "$files" | while read -r f; do
             test -s "$f" || { echo "::error::Empty artifact: $f"; exit 1; }
-            echo "validated: $f ($(stat -c %s "$f") bytes)"
+            size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f")
+            echo "validated: $f (${size} bytes)"
           done
 
       - name: Upload desktop staging artifacts

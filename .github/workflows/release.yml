@@ -3,7 +3,6 @@ name: Release
 on:
   push:
     tags: ["v*"]
-    branches: [main, migration/neptune-1.2.0]
   workflow_dispatch:
     inputs:
       tag:
@@ -60,9 +59,9 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           echo "ARIYA_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
-      - name: Build release APKs
+      - name: Build release APKs and App Bundles
         env:
-          STORE_PASSWORD: ${{ secrets.ARIYA_STORE_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.ARIYA_KEYSTORE_PASSWORD || secrets.ARIYA_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ARIYA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ARIYA_KEY_PASSWORD }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
@@ -74,11 +73,13 @@ jobs:
             assembleGmsMobileX86_64Release \
             assembleGmsMobileUniversalRelease \
             assembleGmsTvUniversalRelease \
+            bundleGmsMobileUniversalRelease \
             assembleFossMobileArm64Release \
             assembleFossMobileArmeabiRelease \
             assembleFossMobileX86_64Release \
             assembleFossMobileUniversalRelease \
-            assembleFossTvUniversalRelease
+            assembleFossTvUniversalRelease \
+            bundleFossMobileUniversalRelease
 
       - name: Verify APK signing identity and version
         env:
@@ -92,17 +93,20 @@ jobs:
             grep -F "versionName='${TAG#v}'" "$RUNNER_TEMP/apk-version.txt"
           done
 
-      - name: Name and stage APKs
+      - name: Name and stage APKs and AABs
         env:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           mkdir -p dist/android
-          for f in $(find app/build/outputs/apk -name '*.apk'); do
-            base=$(basename "$f" .apk)
-            # base looks like gms-mobile-arm64-release
-            cp "$f" "dist/android/Ariya-${TAG}-${base}.apk"
+          for f in $(find app/build/outputs/apk -name '*.apk' ! -name '*debug*'); do
+            base=$(basename "$f")
+            cp "$f" "dist/android/${base}"
           done
-          (cd dist/android && sha256sum *.apk > SHA256SUMS.txt)
+          for f in $(find app/build/outputs/bundle -name '*.aab' ! -name '*debug*'); do
+            base=$(basename "$f")
+            cp "$f" "dist/android/${base}"
+          done
+          (cd dist/android && sha256sum * > SHA256SUMS.txt)
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
@@ -132,8 +136,32 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Compile Wear OS module
-        run: ./gradlew --no-daemon :wear:compileReleaseKotlin
+      - name: Restore release keystore (Wear OS)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ARIYA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "ARIYA_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test and build Wear OS APK
+        env:
+          STORE_PASSWORD: ${{ secrets.ARIYA_KEYSTORE_PASSWORD || secrets.ARIYA_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ARIYA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ARIYA_KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon :wear:testDebugUnitTest :wear:assembleRelease :wear:bundleRelease
+          mkdir -p dist/wear
+          find wear/build/outputs/apk/release -name '*.apk' -exec cp {} dist/wear/ \;
+          find wear/build/outputs/bundle/release -name '*.aab' -exec cp {} dist/wear/ \;
+
+      - name: Upload Wear OS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wear-${{ github.ref_name }}
+          path: dist/wear/
+          retention-days: 30
 
   desktop:
     runs-on: ${{ matrix.os }}
@@ -216,7 +244,8 @@ jobs:
           test -n "$files" || { echo "::error::No desktop artifacts staged"; exit 1; }
           echo "$files" | while read -r f; do
             test -s "$f" || { echo "::error::Empty artifact: $f"; exit 1; }
-            echo "validated: $f ($(stat -c %s "$f") bytes)"
+            size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f")
+            echo "validated: $f (${size} bytes)"
           done
 
       - name: Upload desktop staging artifacts
@@ -259,10 +288,17 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Download Wear OS artifacts
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: wear-${{ github.ref_name }}
+          path: dist/wear
+
       - name: Generate combined SHA256SUMS
         run: |
           mkdir -p dist
-          (cd dist && sha256sum $(find . -type f ! -name 'SHA256SUMS.txt' | sort) > SHA256SUMS.txt)
+          (cd dist && find . -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > SHA256SUMS.txt)
 
       - name: Ensure release exists and upload assets
         env:
@@ -279,9 +315,8 @@ jobs:
             echo "Release $TAG already exists; uploading assets to it."
           fi
 
-          # Upload all built assets (skip if already present with same name)
-          for f in dist/*; do
-            [ -f "$f" ] || continue
+          # Upload all built assets recursively (skip if already present with same name)
+          find dist -type f | sort | while read -r f; do
             name=$(basename "$f")
             if gh release view "$TAG" --json assets -q ".assets[] | select(.name == \"$name\")" | grep -q .; then
               echo "Asset $name already exists in release $TAG; skipping."

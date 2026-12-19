@@ -3,7 +3,6 @@
 
     <uses-feature android:name="android.hardware.type.watch" />
 
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
@@ -16,7 +15,7 @@
 
         <meta-data
             android:name="com.google.android.wearable.standalone"
-            android:value="true" />
+            android:value="false" />
 
         <activity
             android:name=".MainActivity"
@@ -28,18 +27,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- The same player service as the phone app. -->
-        <service
-            android:name="moe.rukamori.archivetune.playback.MusicService"
-            android:foregroundServiceType="mediaPlayback"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-        </service>
 
         <!-- Tile shown beside the watch face. -->
         <service
@@ -55,7 +42,7 @@
                 android:resource="@mipmap/ic_launcher" />
         </service>
 
-        <!-- The song on the watch face complication. -->
+        <!-- Now Playing watch face complication. -->
         <service
             android:name=".complication.NowPlayingComplicationService"
             android:exported="true"
@@ -69,31 +56,24 @@
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
                 android:value="SHORT_TEXT,LONG_TEXT,SMALL_IMAGE" />
             <meta-data
-                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:name="androidx.wear.watchface.complications.UPDATE_PERIOD_SECONDS"
                 android:value="0" />
         </service>
 
-        <provider
-            android:name="moe.rukamori.archivetune.playback.ArtworkProvider"
-            android:authorities="${applicationId}.artwork"
-            android:exported="false"
-            android:grantUriPermissions="true" />
-
-        <receiver
-            android:name="androidx.media3.session.MediaButtonReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MEDIA_BUTTON" />
-            </intent-filter>
-        </receiver>
-
+        <!-- Wearable Data Layer sync listener from paired phone. -->
         <service
             android:name=".sync.WearDataLayerListenerService"
             android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
-                <action android:name="com.google.android.gms.wearable.CAPABILITY_INFO_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/ariya"
+                    android:scheme="wear" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CAPABILITY_CHANGED" />
             </intent-filter>
         </service>
     </application>
