@@ -27,7 +27,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = phoneAndroid.signingConfigs.getByName("release_config")
+            signingConfig = phoneAndroid.signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
