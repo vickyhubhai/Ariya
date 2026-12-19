@@ -96,9 +96,9 @@ val releaseStagingDir = rootProject.layout.buildDirectory.dir("release-staging")
 val javacppVersion = "1.5.12"
 val ffmpegVersion = "7.1.1-$javacppVersion"
 val nativeClassifier = when (targetOs) {
-    "windows" -> "windows-x86_64"
-    "linux" -> "linux-x86_64"
-    "macos" -> if (isArm64) "macosx-arm64" else "macosx-x86_64"
+    "windows" -> if (targetArch == "arm64") "windows-arm64" else "windows-x86_64"
+    "linux" -> if (targetArch == "arm64") "linux-arm64" else "linux-x86_64"
+    "macos" -> if (targetArch == "arm64") "macosx-arm64" else "macosx-x86_64"
     else -> error("Ariya desktop supports Linux, Windows, and macOS only")
 }
 private fun localProperty(name: String): String = rootProject.file("local.properties")
@@ -575,6 +575,28 @@ val stageWindowsPortable by tasks.registering(Zip::class) {
     destinationDirectory.set(releaseStagingDir)
 }
 
+val stageWindowsMsi by tasks.registering {
+    group = "distribution"
+    description = "Stages the Windows MSI installer under its release name."
+    dependsOn(tasks.named("packageMsi"))
+    val sourceDir = layout.buildDirectory.dir("compose/binaries/main/msi")
+    val destinationDir = releaseStagingDir
+    val version = nativePackageVersion
+    val targetName = "$releaseStem-Windows-x64.msi"
+    doLast {
+        val source = sourceDir.get().asFile
+        val found = source.listFiles { file: File -> file.extension.equals("msi", true) }
+            .orEmpty()
+            .filter { it.isFile && it.name.contains(version) }
+        check(found.size == 1) {
+            "expected one $version .msi in $source, found ${found.size}: ${found.joinToString { it.name }}"
+        }
+        val out = File(destinationDir.get().asFile.apply { mkdirs() }, targetName)
+        found.single().copyTo(out, overwrite = true)
+        logger.lifecycle("staged: ${out.absolutePath} (${out.length()} bytes)")
+    }
+}
+
 val stageMacosDmg by tasks.registering {
     group = "distribution"
     description = "Stages the macOS disk image under its release name."
@@ -683,7 +705,7 @@ val stageRelease by tasks.registering {
     group = "distribution"
     description = "Builds this host's packages and stages the release-named files in build/release-staging."
     when (targetOs) {
-        "windows" -> dependsOn(stageWindowsSetup, stageWindowsPortable)
+        "windows" -> dependsOn(stageWindowsSetup, stageWindowsPortable, stageWindowsMsi)
         "macos" -> dependsOn(stageMacosDmg)
         else -> dependsOn(stageLinuxDeb, stageLinuxRpm, stageLinuxTarball, stageLinuxAppImage)
     }

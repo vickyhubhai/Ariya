@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
-    branches: [main]
+    branches: [main, migration/neptune-1.2.0]
   workflow_dispatch:
 
 permissions:
@@ -117,22 +117,46 @@ jobs:
           path: dist/android/
           retention-days: 30
 
+  wear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: ${{ always() && needs.android.result == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools,platforms;android-36.0,build-tools;36.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile Wear OS module
+        run: ./gradlew --no-daemon :wear:compileReleaseKotlin
+
   desktop:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest, macos-arm64]
         include:
           - os: ubuntu-latest
             target: linux
+            arch: x64
           - os: windows-latest
             target: windows
+            arch: x64
           - os: macos-latest
-            target: macos-x64
-          - os: macos-arm64
-            target: macos-arm64
+            target: macos
+            arch: x64
     steps:
       - uses: actions/checkout@v4
 
@@ -157,26 +181,57 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install native build tools (Linux/Windows)
-        if: matrix.target != 'macos-x64' && matrix.target != 'macos-arm64'
+      - name: Install native build tools (Linux)
+        if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -y && sudo apt-get install -y cmake ninja-build mingw-w64 2>/dev/null || true
+          sudo apt-get update -y && sudo apt-get install -y cmake ninja-build mingw-w64
+
+      - name: Install native build tools (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install -y cmake ninja mingw 2>$null || true
+          Get-Command cmake -ErrorAction SilentlyContinue
+          Get-Command ninja -ErrorAction SilentlyContinue
+          Get-Command gcc -ErrorAction SilentlyContinue
+
+      - name: Install native build tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja
+
+      - name: Install appimagetool (Linux, mandatory for AppImage)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          curl -fsSL -o appimagetool.AppImage \
+            "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool.AppImage
+          echo "ARIYA_APPIMAGETOOL=$PWD/appimagetool.AppImage" >> "$GITHUB_ENV"
 
       - name: Stage desktop packages
         env:
-          ARIYA_TARGET: ${{ matrix.target }}
-          ARIYA_REQUIRE_NATIVE: true
-        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g" :desktop:stageRelease
+          ARIYA_APPIMAGETOOL: ${{ env.ARIYA_APPIMAGETOOL }}
+        run: ./gradlew --no-daemon -Pariya.target=${{ matrix.target }} -Pariya.arch=${{ matrix.arch }} -Pariya.requireNative=true :desktop:stageRelease
+
+      - name: Validate staged artifacts exist
+        run: |
+          set -euo pipefail
+          files=$(find desktop/build/release-staging -type f | sort)
+          test -n "$files" || { echo "::error::No desktop artifacts staged"; exit 1; }
+          echo "$files" | while read -r f; do
+            test -s "$f" || { echo "::error::Empty artifact: $f"; exit 1; }
+            echo "validated: $f ($(stat -c %s "$f") bytes)"
+          done
 
       - name: Upload desktop staging artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.target }}
+          name: desktop-${{ matrix.target }}-${{ matrix.arch }}
           path: desktop/build/release-staging/
           retention-days: 30
 
   publish:
-    needs: [android, desktop]
+    needs: [android, wear, desktop]
     runs-on: ubuntu-latest
     if: ${{ always() && needs.android.result == 'success' && needs.desktop.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     steps:
