@@ -692,49 +692,6 @@ summary:focus-visible,
   filter: drop-shadow(0 0 6px var(--accent-glow));
 }
 
-/* Retro intro: Ariya "A" logo reveal synced with the splash phases
-   (gather 600ms + ignite 340ms, then the overlay fades during burst). */
-@keyframes ariya-intro-logo-reveal {
-  0% {
-    opacity: 0;
-    transform: scale(0.8);
-    filter: blur(8px) drop-shadow(0 0 0 transparent);
-  }
-  45% {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0) drop-shadow(0 0 22px var(--accent-glow));
-  }
-  70% {
-    filter: blur(0) drop-shadow(0 0 12px var(--accent-glow));
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-    filter: blur(0) drop-shadow(0 0 16px var(--accent-glow));
-  }
-}
-
-.ariya-intro-logo {
-  animation: ariya-intro-logo-reveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.15s
-    both;
-}
-
-@keyframes ariya-intro-wordmark {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.ariya-intro-wordmark {
-  animation: ariya-intro-wordmark 0.7s ease-out 0.55s both;
-}
-
 /* Premium Micro-interaction Utilities */
 .glass-hover {
   transition:
@@ -833,9 +790,7 @@ summary:focus-visible,
   .ariya-glow-pulse,
   .ariya-shimmer::before,
   .skeleton::after,
-  .ariya-thunder-loader,
-  .ariya-intro-logo,
-  .ariya-intro-wordmark {
+  .ariya-thunder-loader {
     animation: none !important;
   }
 
