@@ -408,12 +408,12 @@
    Sized just past the player footprint (bottom-4 + ~100px tall) so the
    footer stays as short as possible while never being covered. */
 .yds-footer-safe-pad {
-  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 1024px) {
   .yds-footer-safe-pad {
-    padding-bottom: 7.75rem;
+    padding-bottom: 9.5rem;
   }
 }
 

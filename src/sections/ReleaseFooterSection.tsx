@@ -240,21 +240,21 @@ export function ReleaseFooterSection({
         </div>
       </section>
 
-      <footer className="glass-clear yds-footer-safe-pad border-t border-[var(--border-hairline)] pt-5">
+      <footer className="glass-clear yds-footer-safe-pad border-t border-[var(--border-hairline)] pt-8">
         {/* Three independent sections on desktop: brand/credits (left),
             reserved center track for the viewport-centered floating music
             player (36rem, matching its max width), links (right).
             Stacks cleanly on mobile/tablet. */}
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center justify-items-center gap-3 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] lg:justify-items-stretch">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center justify-items-center gap-5 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] lg:justify-items-stretch">
           {/* LEFT: brand lockup + credits */}
           <div className="flex flex-col items-center gap-1 text-center lg:items-start lg:text-left">
-            <div className="flex items-center gap-2">
-              <AriyaLogoMark className="h-6 w-6" />
-              <span className="font-display text-lg font-bold tracking-tight text-[var(--text-primary)]">
+            <div className="flex items-center gap-2.5">
+              <AriyaLogoMark className="h-7 w-7" />
+              <span className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)]">
                 {t("brand_name")}
               </span>
             </div>
-            <span className="font-mono text-sm leading-relaxed text-[var(--text-muted)]">
+            <span className="font-mono text-base leading-relaxed text-[var(--text-muted)]">
               {t("footer_copyright")}
             </span>
           </div>
@@ -265,7 +265,7 @@ export function ReleaseFooterSection({
           <div aria-hidden="true" className="hidden lg:block" />
 
           {/* RIGHT: footer navigation links */}
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-sm text-[var(--text-secondary)] lg:justify-end">
+          <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 font-mono text-base text-[var(--text-secondary)] lg:justify-end">
             <a
               href={RELEASES_URL}
               target="_blank"
@@ -291,7 +291,7 @@ export function ReleaseFooterSection({
               onClick={onActionClick}
               className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
             >
-              <DiscordIcon className="h-4 w-4" />
+              <DiscordIcon className="h-[18px] w-[18px]" />
               <span>Discord</span>
             </a>
             <a
@@ -301,7 +301,7 @@ export function ReleaseFooterSection({
               onClick={onActionClick}
               className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
             >
-              <Instagram className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Instagram className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
               <span>@iamvicky.root</span>
             </a>
             <a
