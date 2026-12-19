@@ -56,6 +56,7 @@ const BUILTIN_TRACKS: readonly DemoTrack[] = [
     codecSpec: "AAC · 192 kbps · STEREO",
     loudnessSpec: "-13.5 LUFS",
     coverUrl: "assets/tracks/demons_shot_cover.jpg",
+    canvasVideoUrl: "assets/tracks/demons_shot_canvas.mp4",
     ttmlUrl: "assets/tracks/demons_shot.ttml",
     audioUrls: ["assets/tracks/demons_shot.m4a"],
     loopStartSec: 0,

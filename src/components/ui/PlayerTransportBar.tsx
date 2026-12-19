@@ -3,7 +3,6 @@
  */
 
 import {
-  Loader2,
   Pause,
   Play,
   Repeat,
@@ -12,6 +11,7 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
+import { ThunderLoader } from "./ThunderLoader";
 import { motion } from "motion/react";
 import { t } from "../../locales/i18n";
 import { ARIYA_SPRING_SNAPPY } from "../../motion/motionSystem";
@@ -96,7 +96,7 @@ export function PlayerTransportBar({
             className="flex items-center justify-center"
           >
             {isLoading ? (
-              <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+              <ThunderLoader className="h-6 w-6" />
             ) : isPlaying ? (
               <Pause className="h-6 w-6 fill-current" aria-hidden="true" />
             ) : (

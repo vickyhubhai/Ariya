@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Heart,
   ListMusic,
-  Loader2,
   MessageSquareQuote,
   Pause,
   Play,
@@ -40,6 +39,7 @@ import type {
 import { PlayerStyleMenu } from "./ui/PlayerStyleMenu";
 import { PlayerTransportBar } from "./ui/PlayerTransportBar";
 import { StardustSeekbar } from "./ui/StardustSeekbar";
+import { ThunderLoader } from "./ui/ThunderLoader";
 import { TrackArtwork } from "./ui/TrackArtwork";
 
 type SheetView = "player" | "lyrics" | "queue";
@@ -432,10 +432,7 @@ export function MobilePlayerSheet({
                     className="accent-transition active:scale-[0.94] flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-full)] bg-[var(--accent-luminous)] text-[var(--player-base)]"
                   >
                     {deck.isLoading ? (
-                      <Loader2
-                        className="h-4 w-4 animate-spin"
-                        aria-hidden="true"
-                      />
+                      <ThunderLoader className="h-4 w-4" />
                     ) : deck.isPlaying ? (
                       <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
                     ) : (

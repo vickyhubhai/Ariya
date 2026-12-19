@@ -5,11 +5,11 @@
 import {
   ArrowUp,
   ChevronUp,
-  Loader2,
   Pause,
   Play,
   SkipForward,
 } from "lucide-react";
+import { ThunderLoader } from "./ui/ThunderLoader";
 import { useCallback, useRef, useState, type PointerEvent } from "react";
 import type { AudioDeckState } from "../audio/useAudioDeck";
 import { t } from "../locales/i18n";
@@ -170,7 +170,7 @@ export function FloatingMiniPlayer({
               className="btn-glass accent-transition active:scale-[0.96] flex h-10 w-10 cursor-pointer items-center justify-center rounded-[var(--radius-full)] bg-[var(--accent)] text-[var(--text-on-accent)] shadow-[0_0_20px_-4px_var(--accent-glow)] hover:brightness-110"
             >
               {deck.isLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <ThunderLoader className="h-4 w-4" />
               ) : deck.isPlaying ? (
                 <Pause className="h-4 w-4" aria-hidden="true" />
               ) : (

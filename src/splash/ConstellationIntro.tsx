@@ -3,6 +3,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
 import { t } from "../locales/i18n";
 import { SplashConfig, type SplashShape } from "./splashConfig";
 import { SplashEngine } from "./splashPhysics";
@@ -119,6 +120,36 @@ export function ConstellationIntro({
       className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-[var(--bg-canvas)] transition-opacity duration-150"
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
+
+      {/* Retro atmosphere: accent core glow, vignette, and faint scanlines */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 46%, var(--accent-soft) 0%, transparent 46%), radial-gradient(circle at 50% 50%, transparent 55%, rgba(0,0,0,0.55) 100%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-60"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px)",
+        }}
+      />
+
+      {/* Ariya "A" logo reveal, synced with the particle gather/ignite phases;
+          the whole overlay fades out during the burst phase */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-5">
+        <span className="ariya-intro-logo block">
+          <AriyaLogoMark className="h-24 w-24 sm:h-28 sm:w-28" />
+        </span>
+        <span className="ariya-intro-wordmark font-display text-xl font-bold tracking-[0.35em] text-[var(--text-primary)] uppercase">
+          {t("brand_name")}
+        </span>
+      </div>
+
       <div className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 font-mono text-xs tracking-widest text-[var(--text-muted)] uppercase">
         {t("intro_skip_hint")}
       </div>

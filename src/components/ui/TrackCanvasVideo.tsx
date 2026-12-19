@@ -37,6 +37,11 @@ export function TrackCanvasVideo({
     const video = videoRef.current;
     if (!video) return;
 
+    // Some browsers ignore the JSX `muted` attribute before first play;
+    // set the DOM properties imperatively so autoplay is allowed.
+    video.muted = true;
+    video.playsInline = true;
+
     const reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,12 +59,13 @@ export function TrackCanvasVideo({
   }, [playing, running]);
 
   useEffect(() => {
+    const video = videoRef.current;
     syncPlayback();
     document.addEventListener("visibilitychange", syncPlayback);
 
     return () => {
       document.removeEventListener("visibilitychange", syncPlayback);
-      videoRef.current?.pause();
+      video?.pause();
     };
   }, [syncPlayback, src]);
 
@@ -87,10 +93,11 @@ export function TrackCanvasVideo({
       muted
       loop
       playsInline
-      preload="metadata"
+      preload={playing && running ? "auto" : "metadata"}
       aria-hidden="true"
       onLoadedData={handleReady}
       onCanPlay={handleReady}
+      onError={() => setReady(false)}
       className={`${className} pointer-events-none select-none transition-opacity duration-500 ${
         ready ? "opacity-100" : "opacity-0"
       }`}
