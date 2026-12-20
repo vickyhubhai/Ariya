@@ -76,10 +76,8 @@ public final class PlaybackManager: NSObject, ObservableObject {
         case .paused:
             isPlaying = false
             state = .paused
-        case .waitingToPlayAtSpecifiedTime:
+        default:
             state = .buffering
-        @unknown default:
-            break
         }
     }
 
