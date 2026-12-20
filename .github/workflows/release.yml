@@ -2,38 +2,39 @@ name: Release
 
 on:
   push:
+    branches: [migration/neptune-1.2.0]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to build and upload assets to (e.g. v2.0.0)
+        description: Existing GitHub release tag to build and upload assets to (e.g. v2.0.0)
         required: false
+        default: v2.0.0
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
       - name: Determine release tag
         id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            tag="${{ inputs.tag }}"
-          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+            tag="${{ inputs.tag || 'v2.0.0' }}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -46,7 +47,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools,platforms;android-37.0,build-tools;36.0.0,ndk;27.2.12479018,cmake;3.22.1
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0 ndk;28.2.13676358 cmake;3.22.1'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -55,11 +56,13 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ARIYA_KEYSTORE_BASE64 }}
         run: |
-          test -n "$KEYSTORE_BASE64" || { echo '::error::Ariya release signing keystore is required.'; exit 1; }
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo '::error::ARIYA_KEYSTORE_BASE64 repository secret is required to sign the release.'; exit 1; }
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore"
           echo "ARIYA_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
-      - name: Build release APKs and App Bundles
+      - name: Build FOSS mobile TV release APKs and App Bundles
         env:
           STORE_PASSWORD: ${{ secrets.ARIYA_KEYSTORE_PASSWORD || secrets.ARIYA_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ARIYA_KEY_ALIAS }}
@@ -67,46 +70,85 @@ jobs:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
         run: |
-          ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" \
-            assembleGmsMobileArm64Release \
-            assembleGmsMobileArmeabiRelease \
-            assembleGmsMobileX86_64Release \
-            assembleGmsMobileUniversalRelease \
-            assembleGmsTvUniversalRelease \
-            bundleGmsMobileUniversalRelease \
+          ./gradlew --no-daemon -PrequireReleaseSigning=true -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" \
             assembleFossMobileArm64Release \
             assembleFossMobileArmeabiRelease \
             assembleFossMobileX86_64Release \
             assembleFossMobileUniversalRelease \
             assembleFossTvUniversalRelease \
+            bundleFossMobileArm64Release \
+            bundleFossMobileArmeabiRelease \
+            bundleFossMobileX86_64Release \
             bundleFossMobileUniversalRelease
 
-      - name: Verify APK signing identity and version
+      - name: Build GMS mobile and TV release APKs and App Bundles
+        env:
+          STORE_PASSWORD: ${{ secrets.ARIYA_KEYSTORE_PASSWORD || secrets.ARIYA_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ARIYA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ARIYA_KEY_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+        run: |
+          ./gradlew --no-daemon -PrequireReleaseSigning=true -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8" \
+            assembleGmsMobileArm64Release \
+            assembleGmsMobileArmeabiRelease \
+            assembleGmsMobileX86_64Release \
+            assembleGmsMobileUniversalRelease \
+            assembleGmsTvUniversalRelease \
+            bundleGmsMobileArm64Release \
+            bundleGmsMobileArmeabiRelease \
+            bundleGmsMobileX86_64Release \
+            bundleGmsMobileUniversalRelease
+
+      - name: Verify APK and AAB signing identity and version
         env:
           TAG: ${{ steps.version.outputs.tag }}
+          EXPECTED_SIGNER_SHA256: 3b58ff318f53e412ae11f1656c18160f7afeacf7140449a01608c67c0129b1ce
         run: |
           set -euo pipefail
-          for apk in $(find app/build/outputs/apk -name '*.apk'); do
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > /dev/null
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | sed -n '1p' > "$RUNNER_TEMP/apk-version.txt"
-            grep -F "package: name='com.ariya.music'" "$RUNNER_TEMP/apk-version.txt"
-            grep -F "versionName='${TAG#v}'" "$RUNNER_TEMP/apk-version.txt"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          VERSION="${TAG#v}"
+          apk_count=$(find app/build/outputs/apk -name '*.apk' ! -name '*debug*' | wc -l)
+          aab_count=$(find app/build/outputs/bundle -name '*.aab' ! -name '*debug*' | wc -l)
+          test "$apk_count" -eq 10 || { echo "::error::Expected 10 release APKs, found $apk_count"; exit 1; }
+          test "$aab_count" -eq 8 || { echo "::error::Expected 8 release AABs, found $aab_count"; exit 1; }
+
+          for apk in $(find app/build/outputs/apk -name '*.apk' ! -name '*debug*' | sort); do
+            "$BT/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/apksigner.txt"
+            digest=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -n 1)
+            test "$digest" = "$EXPECTED_SIGNER_SHA256" || { echo "::error::Unexpected signer for $apk: $digest"; exit 1; }
+            "$BT/aapt" dump badging "$apk" | sed -n '1p' > "$RUNNER_TEMP/badging.txt"
+            grep -F "package: name='com.ariya.music'" "$RUNNER_TEMP/badging.txt" > /dev/null
+            grep -F "versionCode='22'" "$RUNNER_TEMP/badging.txt" > /dev/null
+            grep -F "versionName='${VERSION}'" "$RUNNER_TEMP/badging.txt" > /dev/null
+            echo "verified APK: $apk"
           done
 
-      - name: Name and stage APKs and AABs
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
+          for aab in $(find app/build/outputs/bundle -name '*.aab' ! -name '*debug*' | sort); do
+            "$JAVA_HOME/bin/jarsigner" -verify "$aab" > "$RUNNER_TEMP/jarsigner.txt" 2>&1
+            grep -q "^jar verified\.$" "$RUNNER_TEMP/jarsigner.txt"
+            digest=$("$JAVA_HOME/bin/keytool" -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')
+            test "$digest" = "$EXPECTED_SIGNER_SHA256" || { echo "::error::Unexpected signer for $aab: $digest"; exit 1; }
+            echo "verified AAB: $aab"
+          done
+
+      - name: Stage APKs and AABs
         run: |
+          set -euo pipefail
+          rm -rf dist/android
           mkdir -p dist/android
-          for f in $(find app/build/outputs/apk -name '*.apk' ! -name '*debug*'); do
-            base=$(basename "$f")
-            cp "$f" "dist/android/${base}"
-          done
-          for f in $(find app/build/outputs/bundle -name '*.aab' ! -name '*debug*'); do
-            base=$(basename "$f")
-            cp "$f" "dist/android/${base}"
-          done
-          (cd dist/android && sha256sum * > SHA256SUMS.txt)
+          find app/build/outputs/apk -name '*.apk' ! -name '*debug*' -exec cp {} dist/android/ \;
+          find app/build/outputs/bundle -name '*.aab' ! -name '*debug*' -exec cp {} dist/android/ \;
+          test "$(find dist/android -maxdepth 1 -type f \( -name '*.apk' -o -name '*.aab' \) | wc -l)" -eq 18
+          ls -la dist/android
+
+      - name: Generate Android SHA256 checksums
+        run: |
+          set -euo pipefail
+          cd dist/android
+          sha256sum *.apk *.aab > SHA256SUMS-android.txt
+          sha256sum -c SHA256SUMS-android.txt
+          cat SHA256SUMS-android.txt
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4
@@ -115,12 +157,33 @@ jobs:
           path: dist/android/
           retention-days: 30
 
+      - name: Upload Android artifacts to existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" dist/android/* --clobber
+
   wear:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    needs: android
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="${{ inputs.tag || 'v2.0.0' }}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -131,7 +194,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools,platforms;android-36.0,build-tools;36.0.0
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -140,32 +203,86 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ARIYA_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
-            echo "ARIYA_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-          fi
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo '::error::ARIYA_KEYSTORE_BASE64 repository secret is required for Wear OS release signing.'; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore"
+          echo "ARIYA_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
-      - name: Test and build Wear OS APK
+      - name: Test and build Wear OS release APK and AAB
         env:
           STORE_PASSWORD: ${{ secrets.ARIYA_KEYSTORE_PASSWORD || secrets.ARIYA_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ARIYA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ARIYA_KEY_PASSWORD }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
         run: |
-          ./gradlew --no-daemon :wear:testDebugUnitTest :wear:assembleRelease :wear:bundleRelease
+          ./gradlew --no-daemon -PrequireReleaseSigning=true -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8" \
+            :wear:testDebugUnitTest \
+            :wear:assembleRelease \
+            :wear:bundleRelease
+
+      - name: Verify Wear OS APK and AAB signing identity and version
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          EXPECTED_SIGNER_SHA256: 3b58ff318f53e412ae11f1656c18160f7afeacf7140449a01608c67c0129b1ce
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          VERSION="${TAG#v}"
+          apk="wear/build/outputs/apk/release/wear-release.apk"
+          aab="wear/build/outputs/bundle/release/wear-release.aab"
+          test -s "$apk"
+          test -s "$aab"
+
+          "$BT/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/apksigner.txt"
+          digest=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -n 1)
+          test "$digest" = "$EXPECTED_SIGNER_SHA256"
+          "$BT/aapt" dump badging "$apk" | sed -n '1p' > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.ariya.music'" "$RUNNER_TEMP/badging.txt" > /dev/null
+          grep -F "versionCode='22'" "$RUNNER_TEMP/badging.txt" > /dev/null
+          grep -F "versionName='${VERSION}'" "$RUNNER_TEMP/badging.txt" > /dev/null
+
+          "$JAVA_HOME/bin/jarsigner" -verify "$aab" > "$RUNNER_TEMP/jarsigner.txt" 2>&1
+          grep -q "^jar verified\.$" "$RUNNER_TEMP/jarsigner.txt"
+          aab_digest=$("$JAVA_HOME/bin/keytool" -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')
+          test "$aab_digest" = "$EXPECTED_SIGNER_SHA256"
+          echo "verified Wear OS APK and AAB"
+
+      - name: Stage Wear OS APK and AAB
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          rm -rf dist/wear
           mkdir -p dist/wear
-          find wear/build/outputs/apk/release -name '*.apk' -exec cp {} dist/wear/ \;
-          find wear/build/outputs/bundle/release -name '*.aab' -exec cp {} dist/wear/ \;
+          cp wear/build/outputs/apk/release/wear-release.apk "dist/wear/Ariya-WearOS-${TAG}-release.apk"
+          cp wear/build/outputs/bundle/release/wear-release.aab "dist/wear/Ariya-WearOS-${TAG}-release.aab"
+          cd dist/wear
+          sha256sum *.apk *.aab > SHA256SUMS-wear.txt
+          sha256sum -c SHA256SUMS-wear.txt
+          cat SHA256SUMS-wear.txt
 
       - name: Upload Wear OS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: wear-${{ github.ref_name }}
+          name: wear-${{ steps.version.outputs.tag }}
           path: dist/wear/
           retention-days: 30
 
+      - name: Upload Wear OS artifacts to existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" dist/wear/* --clobber
+
   desktop:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -173,26 +290,35 @@ jobs:
           - os: ubuntu-latest
             target: linux
             arch: x64
+            formats: "deb rpm AppImage"
+          - os: ubuntu-24.04-arm
+            target: linux
+            arch: arm64
+            formats: "deb rpm AppImage"
           - os: windows-latest
             target: windows
             arch: x64
-          - os: macos-latest
+            formats: "exe msi zip"
+          - os: macos-15
+            target: macos
+            arch: arm64
+            formats: "dmg"
+          - os: macos-15-intel
             target: macos
             arch: x64
+            formats: "dmg"
     steps:
       - uses: actions/checkout@v4
 
       - name: Determine release tag
         id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            tag="${{ inputs.tag }}"
-          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+            tag="${{ inputs.tag || 'v2.0.0' }}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -205,48 +331,96 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install native build tools (Linux)
+      - name: Install native build and package tools (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -y && sudo apt-get install -y cmake ninja-build mingw-w64
+          sudo apt-get update -y
+          sudo apt-get install -y cmake ninja-build fakeroot rpm
+          for tool in cmake ninja g++ fakeroot rpmbuild dpkg-deb; do command -v "$tool"; done
 
       - name: Install native build tools (Windows)
         if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          choco install -y cmake ninja mingw 2>$null || true
-          Get-Command cmake -ErrorAction SilentlyContinue
-          Get-Command ninja -ErrorAction SilentlyContinue
-          Get-Command gcc -ErrorAction SilentlyContinue
+          choco install -y mingw --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'choco install mingw failed' }
+          $gpp = Get-Command g++ -ErrorAction SilentlyContinue
+          if ($gpp) {
+            $gppDir = Split-Path $gpp.Source -Parent
+          } else {
+            $gppFile = Get-ChildItem 'C:\ProgramData\mingw64','C:\ProgramData\chocolatey\lib\mingw','C:\tools\mingw64','C:\Program Files\mingw64' -Recurse -Filter g++.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $gppFile) { throw 'g++.exe not found after installing mingw' }
+            $gppDir = $gppFile.DirectoryName
+          }
+          Write-Output "mingw g++ directory: $gppDir"
+          Write-Output $gppDir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          foreach ($tool in 'cmake','ninja') {
+            $cmd = Get-Command $tool -ErrorAction SilentlyContinue
+            if (-not $cmd) { throw "$tool is required but was not found" }
+            Write-Output "$tool: $($cmd.Source)"
+          }
 
       - name: Install native build tools (macOS)
         if: runner.os == 'macOS'
-        run: |
-          brew install cmake ninja
+        run: brew install cmake ninja
 
       - name: Install appimagetool (Linux, mandatory for AppImage)
         if: runner.os == 'Linux'
+        shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL -o appimagetool.AppImage \
-            "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
-          chmod +x appimagetool.AppImage
-          echo "ARIYA_APPIMAGETOOL=$PWD/appimagetool.AppImage" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/bin"
+          case "${{ matrix.arch }}" in
+            arm64) tool_url="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage" ;;
+            *) tool_url="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" ;;
+          esac
+          curl -fsSL -o "$RUNNER_TEMP/bin/appimagetool" "$tool_url"
+          chmod +x "$RUNNER_TEMP/bin/appimagetool"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "ARIYA_APPIMAGETOOL=appimagetool" >> "$GITHUB_ENV"
+
+      - name: Compile desktop
+        shell: bash
+        run: ./gradlew --no-daemon "-Pariya.target=${{ matrix.target }}" "-Pariya.arch=${{ matrix.arch }}" :desktop:compileKotlin
 
       - name: Stage desktop packages
-        env:
-          ARIYA_APPIMAGETOOL: ${{ env.ARIYA_APPIMAGETOOL }}
-        run: ./gradlew --no-daemon -Pariya.target=${{ matrix.target }} -Pariya.arch=${{ matrix.arch }} -Pariya.requireNative=true :desktop:stageRelease
+        shell: bash
+        run: ./gradlew --no-daemon "-Pariya.target=${{ matrix.target }}" "-Pariya.arch=${{ matrix.arch }}" "-Pariya.requireNative=true" :desktop:stageRelease
 
-      - name: Validate staged artifacts exist
+      - name: Validate staged artifacts and required formats
+        shell: bash
         run: |
           set -euo pipefail
-          files=$(find desktop/build/release-staging -type f | sort)
+          dir="desktop/build/release-staging"
+          test -d "$dir" || { echo "::error::No desktop staging directory at $dir"; exit 1; }
+          files=$(find "$dir" -maxdepth 1 -type f ! -name 'SHA256SUMS*' | sort)
           test -n "$files" || { echo "::error::No desktop artifacts staged"; exit 1; }
           echo "$files" | while read -r f; do
             test -s "$f" || { echo "::error::Empty artifact: $f"; exit 1; }
             size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f")
             echo "validated: $f (${size} bytes)"
           done
+          for fmt in ${{ matrix.formats }}; do
+            find "$dir" -maxdepth 1 -type f -iname "*.$fmt" | grep -q . || { echo "::error::Missing .$fmt artifact for ${{ matrix.target }}-${{ matrix.arch }}"; exit 1; }
+          done
+
+      - name: Generate desktop SHA256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd desktop/build/release-staging
+          sum_file="SHA256SUMS-desktop-${{ matrix.target }}-${{ matrix.arch }}.txt"
+          rm -f "$sum_file"
+          for f in *; do
+            [ -f "$f" ] || continue
+            case "$f" in SHA256SUMS*) continue ;; esac
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum "$f"
+            else
+              shasum -a 256 "$f"
+            fi
+          done > "$sum_file"
+          cat "$sum_file"
 
       - name: Upload desktop staging artifacts
         uses: actions/upload-artifact@v4
@@ -255,82 +429,13 @@ jobs:
           path: desktop/build/release-staging/
           retention-days: 30
 
-  publish:
-    needs: [android, wear, desktop]
-    runs-on: ubuntu-latest
-    if: ${{ always() && needs.android.result == 'success' && needs.desktop.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Determine release tag
-        id: version
+      - name: Upload desktop artifacts to existing release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            tag="${{ inputs.tag }}"
-          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            tag="$GITHUB_REF_NAME"
-          else
-            tag="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      - name: Download Android artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Download desktop artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Download Wear OS artifacts
-        uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: wear-${{ github.ref_name }}
-          path: dist/wear
-
-      - name: Generate combined SHA256SUMS
-        run: |
-          mkdir -p dist
-          (cd dist && find . -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > SHA256SUMS.txt)
-
-      - name: Ensure release exists and upload assets
-        env:
-          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           set -euo pipefail
-
-          # Ensure the release exists (create if missing, no-op if present)
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Creating release $TAG"
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Ariya $TAG" --generate-notes
-          else
-            echo "Release $TAG already exists; uploading assets to it."
-          fi
-
-          # Upload all built assets recursively (skip if already present with same name)
-          find dist -type f | sort | while read -r f; do
-            name=$(basename "$f")
-            if gh release view "$TAG" --json assets -q ".assets[] | select(.name == \"$name\")" | grep -q .; then
-              echo "Asset $name already exists in release $TAG; skipping."
-            else
-              gh release upload "$TAG" "$f" --clobber
-            fi
-          done
-
-      - name: Verify published checksums
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          set -euo pipefail
-          gh release download "$TAG" --dir /tmp/ariya-verify --skip-existing
-          cd /tmp/ariya-verify
-          sha256sum -c SHA256SUMS.txt
+          gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" desktop/build/release-staging/* --clobber

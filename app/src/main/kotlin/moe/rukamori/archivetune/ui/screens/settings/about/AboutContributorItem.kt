@@ -25,13 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import moe.rukamori.archivetune.ui.screens.settings.components.segmentedSettingsItemShape
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.ariya.music.R
 import moe.rukamori.archivetune.ui.settings.SettingsAnimations
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
@@ -90,11 +94,12 @@ private fun ContributorBaseCard(
 ) {
     val colors = LocalYumaColors.current
     val shape = remember(index, count) { segmentedSettingsItemShape(index, count) }
-    val cardMod = if (index == 0) {
-        Modifier.yumaGlassCard(shape, colors.glassBackground, colors.glassBorder, SettingsDimensions.GlassBorderThickness)
-    } else {
-        Modifier.clip(shape).background(colors.glassBackground)
-    }
+    val cardMod = Modifier.yumaGlassCard(
+        shape = shape,
+        backgroundColor = colors.glassBackground,
+        borderColor = colors.glassBorder,
+        strokeWidth = SettingsDimensions.GlassBorderThickness,
+    )
     val clickMod = if (onClick != null) {
         Modifier.yumaClickable(pressedScale = SettingsAnimations.PressScale, onClick = onClick)
     } else {
@@ -140,6 +145,7 @@ internal fun ContributorListItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalYumaColors.current
+    val context = LocalContext.current
     val isClickable = profileUrl.isNotBlank()
 
     ContributorBaseCard(
@@ -154,16 +160,27 @@ internal fun ContributorListItem(
                 contentAlignment = Alignment.Center,
             ) {
                 if (avatarUrl.isNotBlank()) {
+                    val avatarRequest = remember(avatarUrl, context) {
+                        ImageRequest.Builder(context)
+                            .data(avatarUrl)
+                            .diskCacheKey(avatarUrl)
+                            .memoryCacheKey(avatarUrl)
+                            .crossfade(true)
+                            .build()
+                    }
                     AsyncImage(
-                        model = avatarUrl,
-                        contentDescription = null,
+                        model = avatarRequest,
+                        placeholder = painterResource(R.drawable.person),
+                        error = painterResource(R.drawable.person),
+                        fallback = painterResource(R.drawable.person),
+                        contentDescription = login,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(CircleShape),
                     )
                 } else {
                     Icon(
                         painter = painterResource(R.drawable.person),
-                        contentDescription = null,
+                        contentDescription = login,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
@@ -182,7 +199,11 @@ internal fun ContributorListItem(
                 )
                 if (contributions > 0) {
                     Text(
-                        text = "$contributions contributions",
+                        text = pluralStringResource(
+                            R.plurals.about_contributor_contributions,
+                            contributions,
+                            contributions,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

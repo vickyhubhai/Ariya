@@ -1056,7 +1056,7 @@
     <string name="partially_cached">Частично</string>
     <string name="proxy_connection_invalid_configuration">Неверный хост или порт прокси</string>
     <string name="lastfm_service_provider">Провайдер сервиса</string>
-    <string name="onboarding_community_instagram_desc">Подписывайтесь на @_sleepy.vicky, чтобы получать обновления и анонсы.</string>
+    <string name="onboarding_community_instagram_desc">Подписывайтесь на iamvicky.root, чтобы получать обновления и анонсы.</string>
     <string name="good_night">Доброй ночи</string>
     <string name="oldest_year">Сначала старые по году</string>
     <string name="playing_desc">Играет</string>

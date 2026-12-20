@@ -78,6 +78,7 @@ if (requireReleaseSigning && !hasReleaseSigningConfig) {
 android {
     namespace = "com.ariya.music"
     compileSdk = 37
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
     applicationId = "com.ariya.music"

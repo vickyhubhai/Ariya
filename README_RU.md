@@ -35,7 +35,7 @@
     <img src="https://img.shields.io/github/downloads/vickyhubhai/Ariya/total?style=for-the-badge&color=6366f1&labelColor=1e1e2e&logo=github" alt="Downloads" />
     <img src="https://img.shields.io/badge/License-GPLv3-6366f1?style=for-the-badge&logo=gnu&logoColor=white&labelColor=1e1e2e" alt="License: GPLv3" />
     <img src="https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=1e1e2e" alt="Android 8.0+" />
-    <a href="https://www.instagram.com/_sleepy.vicky/"><img src="https://img.shields.io/badge/Instagram-@_sleepy.vicky-E4405F?style=for-the-badge&logo=instagram&logoColor=white&labelColor=1e1e2e" alt="Instagram" /></a>
+    <a href="https://www.instagram.com/_sleepy.vicky/"><img src="https://img.shields.io/badge/Instagram-iamvicky.root-E4405F?style=for-the-badge&logo=instagram&logoColor=white&labelColor=1e1e2e" alt="Instagram" /></a>
   </div>
 
 </div>
@@ -187,7 +187,7 @@ Ariya — многомодульный Android-проект, построенн�
         </td>
         <td align="center">
           <a href="https://www.instagram.com/_sleepy.vicky/">
-            <img src="https://img.shields.io/badge/Instagram-@_sleepy.vicky-E4405F?style=for-the-badge&logo=instagram&logoColor=white" height="40" alt="Get in Instagram" />
+            <img src="https://img.shields.io/badge/Instagram-iamvicky.root-E4405F?style=for-the-badge&logo=instagram&logoColor=white" height="40" alt="Get in Instagram" />
           </a>
         </td>
         <td align="center">
@@ -243,7 +243,7 @@ Ariya распространяется бесплатно, не содержит
   </a>
   &nbsp;&nbsp;
   <a href="https://www.instagram.com/_sleepy.vicky/">
-    <img src="https://img.shields.io/badge/Instagram-@_sleepy.vicky-E4405F?style=for-the-badge&logo=instagram&logoColor=white" height="40" alt="Instagram" />
+    <img src="https://img.shields.io/badge/Instagram-iamvicky.root-E4405F?style=for-the-badge&logo=instagram&logoColor=white" height="40" alt="Instagram" />
   </a>
   &nbsp;&nbsp;
   <a href="https://ariyamusic.us.ci/privacy">

@@ -587,6 +587,10 @@
     <string name="about_archive_tune_team">Team</string>
     <string name="about_respecter">Respecter</string>
     <string name="about_contributors">Contributors</string>
+    <plurals name="about_contributor_contributions">
+        <item quantity="one">%d contribution</item>
+        <item quantity="other">%d contributions</item>
+    </plurals>
     <string name="about_contributor_translation">Contributor Translation</string>
     <string name="about_license">LICENSE</string>
     <string name="about_license_unknown">Unknown license</string>

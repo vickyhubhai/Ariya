@@ -52,7 +52,7 @@ internal fun LinkChipRow(
     ) {
         repeat(links.size) { index ->
             val link = links[index]
-            val label = if (link.id == "instagram") "@_sleepy.vicky" else stringResource(link.labelResId)
+            val label = if (link.id == "instagram") "iamvicky.root" else stringResource(link.labelResId)
             val onClick = remember(link.url, onOpenUri) { { onOpenUri(link.url) } }
 
             InteractiveLinkChip(

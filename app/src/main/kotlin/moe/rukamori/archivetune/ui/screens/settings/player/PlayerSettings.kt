@@ -7,14 +7,9 @@
 
 package moe.rukamori.archivetune.ui.screens.settings.player
 
-import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
-import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.documentfile.provider.DocumentFile
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -43,8 +38,6 @@ import androidx.navigation.compose.rememberNavController
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import com.ariya.music.R
 import moe.rukamori.archivetune.constants.AudioNormalizationKey
-import moe.rukamori.archivetune.constants.AudioQuality
-import moe.rukamori.archivetune.constants.AudioQualityKey
 import moe.rukamori.archivetune.constants.AutoSkipNextOnErrorKey
 import moe.rukamori.archivetune.constants.AutoStartOnBluetoothKey
 import moe.rukamori.archivetune.constants.AutomixEnabledKey
@@ -53,22 +46,12 @@ import moe.rukamori.archivetune.constants.AutomixTransitionDurationKey
 import moe.rukamori.archivetune.constants.CrossfadeDurationKey
 import moe.rukamori.archivetune.constants.CrossfadeEnabledKey
 import moe.rukamori.archivetune.constants.CrossfadeGaplessKey
-import moe.rukamori.archivetune.constants.DownloadLocationUriKey
-import moe.rukamori.archivetune.constants.EnableLosslessKey
-import moe.rukamori.archivetune.constants.FlacDownloadQualityKey
-import moe.rukamori.archivetune.constants.FlacQuality
-import moe.rukamori.archivetune.constants.FlacStreamingQualityKey
 import moe.rukamori.archivetune.constants.HiFiResamplerKey
-import moe.rukamori.archivetune.constants.JioSaavnFallbackKey
 import moe.rukamori.archivetune.constants.LowDataModeKey
-import moe.rukamori.archivetune.constants.MemoryCacheToggleKey
 import moe.rukamori.archivetune.constants.PauseOnDeviceMuteKey
 import moe.rukamori.archivetune.constants.PlaybackSource
 import moe.rukamori.archivetune.constants.PlaybackSourceKey
 import moe.rukamori.archivetune.constants.PreferUsbDacKey
-import moe.rukamori.archivetune.constants.QobuzAppIdKey
-import moe.rukamori.archivetune.constants.QobuzAppSecretKey
-import moe.rukamori.archivetune.constants.QobuzUserAuthTokenKey
 import moe.rukamori.archivetune.constants.SkipSilenceKey
 import moe.rukamori.archivetune.constants.StopMusicOnTaskClearKey
 import moe.rukamori.archivetune.constants.TransitionMode
@@ -86,31 +69,14 @@ import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.sponsorblock.SponsorBlockCategoryUiModel
 import moe.rukamori.archivetune.sponsorblock.SponsorBlockSettingsScreenState
 import moe.rukamori.archivetune.sponsorblock.SponsorBlockSettingsViewModel
-import moe.rukamori.archivetune.viewmodels.QobuzAccountViewModel
 
 @Composable
 fun PlayerSettings(navController: NavController) {
     val context = LocalContext.current
 
-    val (playbackSource, onPlaybackSourceChange) = rememberEnumPreference(
+    val (playbackSource, _) = rememberEnumPreference(
         PlaybackSourceKey,
         defaultValue = PlaybackSource.YT_MUSIC,
-    )
-    val (flacStreamingQuality, onFlacStreamingQualityChange) = rememberEnumPreference(
-        FlacStreamingQualityKey,
-        defaultValue = FlacQuality.CD,
-    )
-    val (flacDownloadQuality, onFlacDownloadQualityChange) = rememberEnumPreference(
-        FlacDownloadQualityKey,
-        defaultValue = FlacQuality.HI_RES,
-    )
-    val (audioQuality, onAudioQualityChange) = rememberEnumPreference(
-        AudioQualityKey,
-        defaultValue = AudioQuality.AUTO,
-    )
-    val (jioSaavnFallback, onJioSaavnFallbackChange) = rememberPreference(
-        JioSaavnFallbackKey,
-        defaultValue = false,
     )
     val (legacyLowDataMode, onLegacyLowDataModeChange) = rememberPreference(
         LowDataModeKey,
@@ -200,36 +166,6 @@ fun PlayerSettings(navController: NavController) {
             ?: AutomixTransitionDuration.AUTO
     }
 
-    val (_, onEnableLosslessChange) = rememberPreference(EnableLosslessKey, false)
-    val (memoryCacheToggle, onMemoryCacheToggleChange) = rememberPreference(MemoryCacheToggleKey, false)
-    val (downloadLocationUri, onDownloadLocationUriChange) = rememberPreference(DownloadLocationUriKey, "")
-
-    val flacFolderPath = remember(downloadLocationUri, context) {
-        resolveFlacFolderPath(context, downloadLocationUri)
-    }
-    val (qobuzAppId, onQobuzAppIdChange) = rememberPreference(QobuzAppIdKey, "")
-    val (qobuzAppSecret, onQobuzAppSecretChange) = rememberPreference(QobuzAppSecretKey, "")
-    val (qobuzUserAuthToken, onQobuzUserAuthTokenChange) = rememberPreference(QobuzUserAuthTokenKey, "")
-    val qobuzAccountViewModel: QobuzAccountViewModel = hiltViewModel()
-    val qobuzAccountState by qobuzAccountViewModel.uiState.collectAsStateWithLifecycle()
-
-    val folderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree(),
-        onResult = { uri ->
-            uri?.let {
-                onDownloadLocationUriChange(it.toString())
-                try {
-                    context.contentResolver.takePersistableUriPermission(
-                        it,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    )
-                } catch (e: SecurityException) {
-                    Toast.makeText(context, context.getString(R.string.folder_persist_failed), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    )
-
     val onEqualizerClick = remember(context) {
         {
             val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
@@ -247,10 +183,6 @@ fun PlayerSettings(navController: NavController) {
 
     val state = PlayerSettingsUiState(
         playbackSource = playbackSource,
-        flacStreamingQuality = flacStreamingQuality,
-        flacDownloadQuality = flacDownloadQuality,
-        audioQuality = audioQuality,
-        jioSaavnFallback = jioSaavnFallback,
         dataSaver = dataSaver,
         resumeAfterOtherApps = resumeAfterOtherApps,
         skipSilence = skipSilence,
@@ -269,35 +201,18 @@ fun PlayerSettings(navController: NavController) {
         automixEnabled = automixEnabled,
         automixTransitionDuration = automixTransitionDuration,
         transitionMode = rememberEnumPreference(TransitionModeKey, defaultValue = TransitionMode.OFF).value,
-        memoryCacheToggle = memoryCacheToggle,
-        downloadLocationUri = downloadLocationUri,
-        flacFolderPath = flacFolderPath,
-        qobuzAppId = qobuzAppId,
-        qobuzAppSecret = qobuzAppSecret,
-        qobuzUserAuthToken = qobuzUserAuthToken,
-        qobuzConnectedEmail = qobuzAccountState.connectedEmail,
-        qobuzLoginLoading = qobuzAccountState.isLoading,
-        qobuzLoginError = qobuzAccountState.error,
     )
 
     val actions = remember(
         navController,
-        folderPickerLauncher,
         onEqualizerClick,
         onAutomixTransitionDurationChangeStr,
         onDataSaverChange,
         onResumeAfterOtherAppsChange,
-        qobuzAccountViewModel,
     ) {
         PlayerSettingsUiActions(
             onNavigateUp = navController::navigateUp,
             onNavigateHome = navController::backToMain,
-            onPlaybackSourceChange = onPlaybackSourceChange,
-            onEnableLosslessChange = onEnableLosslessChange,
-            onFlacStreamingQualityChange = onFlacStreamingQualityChange,
-            onFlacDownloadQualityChange = onFlacDownloadQualityChange,
-            onAudioQualityChange = onAudioQualityChange,
-            onJioSaavnFallbackChange = onJioSaavnFallbackChange,
             onDataSaverChange = onDataSaverChange,
             onResumeAfterOtherAppsChange = onResumeAfterOtherAppsChange,
             onSkipSilenceChange = onSkipSilenceChange,
@@ -317,14 +232,6 @@ fun PlayerSettings(navController: NavController) {
             onAutomixTransitionDurationChange = { newDuration ->
                 onAutomixTransitionDurationChangeStr(newDuration.value)
             },
-            onMemoryCacheToggleChange = onMemoryCacheToggleChange,
-            onSelectFlacDownloadFolder = { folderPickerLauncher.launch(null) },
-            onQobuzAppIdChange = onQobuzAppIdChange,
-            onQobuzAppSecretChange = onQobuzAppSecretChange,
-            onQobuzUserAuthTokenChange = onQobuzUserAuthTokenChange,
-            onQobuzConnect = qobuzAccountViewModel::connect,
-            onQobuzDisconnect = qobuzAccountViewModel::disconnect,
-            onQobuzLoginErrorClear = qobuzAccountViewModel::clearError,
             onEqualizerClick = onEqualizerClick,
             onAudioPassClick = { navController.navigate("settings/audio_lab/pass") },
             onAudioQualitySourcesClick = { navController.navigate("settings/audio_lab/quality") },
@@ -461,18 +368,7 @@ private fun PlayerSettingsPreview() {
     }
 }
 
-private fun resolveFlacFolderPath(context: Context, downloadLocationUri: String): String? {
-    if (downloadLocationUri.isBlank()) {
-        return null
-    }
-    return runCatching {
-        val uri = Uri.parse(downloadLocationUri)
-        val docFile = DocumentFile.fromTreeUri(context, uri)
-        val name = docFile?.name?.takeIf { it.isNotBlank() }
-        val rawPath = uri.lastPathSegment?.substringAfterLast(":")?.takeIf { it.isNotBlank() }
-        name ?: rawPath ?: downloadLocationUri
-    }.getOrNull() ?: downloadLocationUri
-}
+
 
 
 

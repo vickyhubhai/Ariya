@@ -1,0 +1,33 @@
+{
+  "colors" : [
+    {
+      "components" : [
+        {
+          "key" : "red",
+          "value" : 0.0,
+          "type" : "uint8"
+        },
+        {
+          "key" : "green",
+          "value" : 122.0,
+          "type" : "uint8"
+        },
+        {
+          "key" : "blue",
+          "value" : 255.0,
+          "type" : "uint8"
+        },
+        {
+          "key" : "alpha",
+          "value" : 1.0,
+          "type" : "uint8"
+        }
+      ],
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

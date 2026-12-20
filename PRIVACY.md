@@ -95,7 +95,7 @@ Unless removed, app data remains on your device until:
 
 - Official Website: [https://ariyamusic.us.ci/](https://ariyamusic.us.ci/)
 - Privacy Policy: [https://ariyamusic.us.ci/privacy](https://ariyamusic.us.ci/privacy)
-- Instagram: [@_sleepy.vicky](https://www.instagram.com/_sleepy.vicky/)
+- Instagram: [iamvicky.root](https://www.instagram.com/_sleepy.vicky/)
 - Maintainer: TerrorBhai & Astrix Team
 
 ## Technical Appendix

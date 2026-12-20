@@ -53,7 +53,7 @@ data class ApiHealthSnapshot(
 
 object ApiHealthDiagnostics {
     private const val PROBE_TIMEOUT_SECONDS = 8L
-    private const val USER_AGENT = "Ariya/1.9.0 (Android)"
+    private const val USER_AGENT = "Ariya/2.0.0 (Android)"
 
     val defaultEndpoints: List<ApiServiceEndpoint> =
         listOf(

@@ -4,9 +4,9 @@ import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import android.util.Log
-import androidx.wear.client.WearClient
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityClient
+import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
@@ -22,9 +22,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
-import kotlin.math.roundToInt
-import android.content.Context
-import android.content.Intent as AndroidIntent
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 
 class WearDataLayerListenerService : Service(),
@@ -38,6 +35,7 @@ class WearDataLayerListenerService : Service(),
     private lateinit var capabilityClient: CapabilityClient
     private lateinit var localBroadcastManager: LocalBroadcastManager
     private lateinit var scope: CoroutineScope
+    private var syncJob: Job? = null
     private var connectedNodeId: String? = null
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -47,7 +45,9 @@ class WearDataLayerListenerService : Service(),
         dataClient = Wearable.getDataClient(this)
         messageClient = Wearable.getMessageClient(this)
         capabilityClient = Wearable.getCapabilityClient(this)
-        scope = CoroutineScope(Dispatchers.Main.immediate + Job())
+        val job = Job()
+        scope = CoroutineScope(Dispatchers.Main.immediate + job)
+        syncJob = job
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -55,7 +55,7 @@ class WearDataLayerListenerService : Service(),
         messageClient.addListener(this)
         capabilityClient.addListener(this, "ariya_wear_now_playing")
         capabilityClient.getCapability("ariya_wear_now_playing", CapabilityClient.FILTER_REACHABLE)
-            .addOnSuccessListener { info ->
+            ?.addOnSuccessListener { info ->
                 connectedNodeId = info.nodes.firstOrNull()?.id
                 Log.d(tag, "Connected node: $connectedNodeId")
             }
@@ -68,7 +68,7 @@ class WearDataLayerListenerService : Service(),
         dataClient.removeListener(this)
         messageClient.removeListener(this)
         capabilityClient.removeListener(this)
-        scope.job.cancel()
+        syncJob?.cancel()
         super.onDestroy()
     }
 
@@ -77,7 +77,7 @@ class WearDataLayerListenerService : Service(),
             if (event.type == DataEvent.TYPE_DELETED) continue
             val dataItem = event.dataItem
             if (dataItem.uri.path == "/playback") {
-                val dataMap = DataMapItem(dataItem).dataMap
+                val dataMap = DataMapItem.fromDataItem(dataItem).dataMap
                 val jsonStr = dataMap.getString("playback_json") ?: continue
                 try {
                     val state = json.decodeFromString<WearPlaybackState>(jsonStr)
@@ -97,7 +97,7 @@ class WearDataLayerListenerService : Service(),
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
         if (messageEvent.path != "/control") return
-        val jsonStr = String(messageEvent.data, charset("UTF-8"))
+        val jsonStr = String(messageEvent.data, Charsets.UTF_8)
         try {
             val command = json.decodeFromString<WearCommand>(jsonStr)
             broadcastCommand(command)
@@ -107,13 +107,13 @@ class WearDataLayerListenerService : Service(),
     }
 
     private fun broadcastPlaybackState(state: WearPlaybackState) {
-        val intent = AndroidIntent("moe.rukamori.archivetune.wear.PLAYBACK_STATE")
+        val intent = Intent("moe.rukamori.archivetune.wear.PLAYBACK_STATE")
         intent.putExtra("playback_json", json.encodeToString(state))
         localBroadcastManager.sendBroadcast(intent)
     }
 
     private fun broadcastCommand(command: WearCommand) {
-        val intent = AndroidIntent("moe.rukamori.archivetune.wear.CONTROL_COMMAND")
+        val intent = Intent("moe.rukamori.archivetune.wear.CONTROL_COMMAND")
         intent.putExtra("action", command.action)
         localBroadcastManager.sendBroadcast(intent)
     }

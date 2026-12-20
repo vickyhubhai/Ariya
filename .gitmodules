@@ -1,0 +1,6 @@
+[submodule "LastWave-Native"]
+	path = LastWave-Native
+	url = https://github.com/Clash-Projects/LastWave-Native.git
+[submodule "YumaPlayer"]
+	path = YumaPlayer
+	url = https://github.com/MuwMx/YumaPlayer.git

@@ -52,8 +52,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ariya.music.R
-import moe.rukamori.archivetune.constants.AudioQuality
-import moe.rukamori.archivetune.constants.FlacQuality
 import moe.rukamori.archivetune.constants.PlaybackSource
 import moe.rukamori.archivetune.ui.component.EditTextPreference
 import moe.rukamori.archivetune.ui.component.EnumListPreference
@@ -63,7 +61,6 @@ import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.PreferenceGroupPosition
 import moe.rukamori.archivetune.ui.component.PreferenceGroupScope
-import moe.rukamori.archivetune.ui.component.SwitchPreference
 import moe.rukamori.archivetune.ui.component.rememberPreferenceIconShape
 import moe.rukamori.archivetune.ui.settings.SettingsAnimations
 import moe.rukamori.archivetune.ui.settings.SettingsDimensions
@@ -628,104 +625,6 @@ internal fun PlayerLosslessSection(
                 showChevron = true,
                 onClick = actions.onAudioQualitySourcesClick,
             )
-        }
-        item {
-            PlaybackSourceSelector(
-                playbackSource = state.playbackSource,
-                onPlaybackSourceChange = actions.onPlaybackSourceChange,
-                onEnableLosslessChange = actions.onEnableLosslessChange,
-            )
-        }
-        if (state.playbackSource == PlaybackSource.FLAC) {
-            item {
-                EnumListPreference(
-                    title = { Text(stringResource(R.string.flac_streaming_quality)) },
-                    icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
-                    selectedValue = state.flacStreamingQuality,
-                    onValueSelected = actions.onFlacStreamingQualityChange,
-                    valueText = { quality ->
-                        when (quality) {
-                            FlacQuality.CD -> stringResource(R.string.flac_quality_cd)
-                            FlacQuality.HI_RES -> stringResource(R.string.flac_quality_hi_res)
-                            FlacQuality.MAX -> stringResource(R.string.flac_quality_max)
-                        }
-                    },
-                )
-            }
-            item {
-                EnumListPreference(
-                    title = { Text(stringResource(R.string.flac_download_quality)) },
-                    icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
-                    selectedValue = state.flacDownloadQuality,
-                    onValueSelected = actions.onFlacDownloadQualityChange,
-                    valueText = { quality ->
-                        when (quality) {
-                            FlacQuality.CD -> stringResource(R.string.flac_quality_cd)
-                            FlacQuality.HI_RES -> stringResource(R.string.flac_quality_hi_res)
-                            FlacQuality.MAX -> stringResource(R.string.flac_quality_max)
-                        }
-                    },
-                )
-            }
-            item {
-                SwitchPreference(
-                    title = { Text(stringResource(R.string.memory_cache_toggle)) },
-                    icon = { Icon(painterResource(R.drawable.cached), null) },
-                    checked = state.memoryCacheToggle,
-                    onCheckedChange = actions.onMemoryCacheToggleChange,
-                )
-            }
-            item {
-                PreferenceEntry(
-                    title = { Text(stringResource(R.string.select_flac_download_folder)) },
-                    description = state.flacFolderPath,
-                    icon = { Icon(painterResource(R.drawable.snippet_folder), null) },
-                    onClick = actions.onSelectFlacDownloadFolder,
-                )
-            }
-            QobuzAccountInputs(
-                connectedEmail = state.qobuzConnectedEmail,
-                isLoading = state.qobuzLoginLoading,
-                error = state.qobuzLoginError,
-                onConnect = actions.onQobuzConnect,
-                onDisconnect = actions.onQobuzDisconnect,
-                onClearError = actions.onQobuzLoginErrorClear,
-            )
-            FlacTokenInputs(
-                qobuzAppId = state.qobuzAppId,
-                onQobuzAppIdChange = actions.onQobuzAppIdChange,
-                qobuzAppSecret = state.qobuzAppSecret,
-                onQobuzAppSecretChange = actions.onQobuzAppSecretChange,
-                qobuzUserAuthToken = state.qobuzUserAuthToken,
-                onQobuzUserAuthTokenChange = actions.onQobuzUserAuthTokenChange,
-            )
-        } else {
-            item {
-                EnumListPreference(
-                    title = { Text(stringResource(R.string.audio_quality)) },
-                    icon = { Icon(painterResource(R.drawable.graphic_eq), null) },
-                    selectedValue = state.audioQuality,
-                    onValueSelected = actions.onAudioQualityChange,
-                    valueText = { quality ->
-                        when (quality) {
-                            AudioQuality.AUTO -> stringResource(R.string.audio_quality_auto)
-                            AudioQuality.HIGH -> stringResource(R.string.audio_quality_high)
-                            AudioQuality.LOW -> stringResource(R.string.audio_quality_low)
-                            AudioQuality.HIGHEST -> stringResource(R.string.audio_quality_highest)
-                            AudioQuality.ULTRA_HIGH -> stringResource(R.string.audio_quality_ultra_high)
-                        }
-                    },
-                )
-            }
-            item {
-                SwitchPreference(
-                    title = { Text(stringResource(R.string.jiosaavn_fallback)) },
-                    description = stringResource(R.string.jiosaavn_fallback_summary),
-                    icon = { Icon(painterResource(R.drawable.language), null) },
-                    checked = state.jioSaavnFallback,
-                    onCheckedChange = actions.onJioSaavnFallbackChange,
-                )
-            }
         }
     }
 }

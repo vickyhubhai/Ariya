@@ -90,7 +90,7 @@ val architectureLabel = when (targetOs) {
 }
 
 /** Every package this build should have produced, with the name the release script expects. */
-val releaseStagingDir = rootProject.layout.buildDirectory.dir("release-staging")
+val releaseStagingDir = layout.buildDirectory.dir("release-staging")
 
 // FFmpeg decodes audio; see DesktopAudioDecoder.
 val javacppVersion = "1.5.12"
@@ -154,7 +154,7 @@ dependencies {
         }
     }
     listOf("base", "graphics", "controls", "media", "web").forEach { module ->
-        implementation("org.openjfx:javafx-$module:21.0.10:$javafxClassifier")
+        implementation("org.openjfx:javafx-$module:21.0.11:$javafxClassifier")
     }
 
     // The shared player loads artwork through Coil, as the phone does.
@@ -634,7 +634,7 @@ val stageLinuxDeb by tasks.registering {
     val sourceDir = layout.buildDirectory.dir("compose/binaries/main/deb")
     val destinationDir = releaseStagingDir
     val version = nativePackageVersion
-    val targetName = "$releaseStem-Linux-x64.deb"
+    val targetName = "$releaseStem-Linux-$architectureLabel.deb"
     doLast {
         val source = sourceDir.get().asFile
         val found = source.listFiles { file: File -> file.extension.equals("deb", true) }
@@ -687,7 +687,7 @@ val stageLinuxAppImage by tasks.registering {
         val appDir = layout.buildDirectory.dir("compose/binaries/main/app/Ariya")
         val out = File(destinationDir.get().asFile.apply { mkdirs() }, targetName)
         val process = ProcessBuilder(
-            "bash", rootProject.layout.projectDirectory.file("packaging/appimage.sh").asFile.absolutePath,
+            "bash", project.file("packaging/appimage.sh").absolutePath,
             appDir.get().asFile.absolutePath, out.absolutePath, appImageTool
         ).inheritIO().start()
         val exit = process.waitFor()
@@ -703,7 +703,7 @@ val stageLinuxTarball by tasks.registering(Tar::class) {
     from(layout.buildDirectory.dir("compose/binaries/main/app/Ariya")) {
         into("Ariya")
     }
-    archiveFileName.set("$releaseStem-Linux-x64.tar.gz")
+    archiveFileName.set("$releaseStem-Linux-$architectureLabel.tar.gz")
     destinationDirectory.set(releaseStagingDir)
     compression = Compression.GZIP
     archiveExtension.set("tar.gz")
@@ -711,7 +711,7 @@ val stageLinuxTarball by tasks.registering(Tar::class) {
 
 val stageRelease by tasks.registering {
     group = "distribution"
-    description = "Builds this host's packages and stages the release-named files in build/release-staging."
+    description = "Builds this host's packages and stages the release-named files in desktop/build/release-staging."
     when (targetOs) {
         "windows" -> dependsOn(stageWindowsSetup, stageWindowsPortable, stageWindowsMsi)
         "macos" -> dependsOn(stageMacosDmg)

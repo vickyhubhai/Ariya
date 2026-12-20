@@ -196,7 +196,12 @@ class RoomSessionTest {
         host.startHost(allowGuestsControl = true, requireApproval = false, initialSpeakMode = SpeakMode.HOST_ONLY)
         g1.startGuest()
         g2.startGuest()
-        awaitUntil { g1.snapshot.value.phase == Together.Phase.Live && g2.snapshot.value.phase == Together.Phase.Live }
+        awaitUntil {
+            g1.snapshot.value.phase == Together.Phase.Live &&
+                g2.snapshot.value.phase == Together.Phase.Live &&
+                g1.snapshot.value.speakMode == SpeakMode.HOST_ONLY &&
+                g2.snapshot.value.speakMode == SpeakMode.HOST_ONLY
+        }
 
         // Test 4: HOST_ONLY blocks guests at backend & allows host + text chat
         assertFalse(g1.localCanSpeak())

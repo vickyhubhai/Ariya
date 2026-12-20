@@ -1,4 +1,4 @@
-﻿package moe.rukamori.archivetune.about
+package moe.rukamori.archivetune.about
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -81,16 +81,25 @@ class AboutViewModel @Inject constructor(
     private fun loadContributors(force: Boolean = false) {
         if (!force && contributorsJob?.isActive == true) return
         contributorsJob?.cancel()
-        contributorsState = AboutContributorsUiState.Loading
-        updateState()
         contributorsJob = viewModelScope.launch(Dispatchers.IO) {
+            if (!force) {
+                val cached = runCatching { fetchAboutContributors.cached() }.getOrNull()
+                if (cached != null && !cached.isEmpty) {
+                    contributorsState = AboutContributorsUiState.Success(cached.toUiCollection())
+                    updateState()
+                } else {
+                    contributorsState = AboutContributorsUiState.Loading
+                    updateState()
+                }
+            } else {
+                contributorsState = AboutContributorsUiState.Loading
+                updateState()
+            }
+
             contributorsState = try {
-                fetchAboutContributors().fold(
+                fetchAboutContributors(forceRefresh = force).fold(
                     onSuccess = { contributors ->
-                        val contributorUiModels =
-                            contributors
-                                .take(MaxDisplayedContributors)
-                                .toUiCollection()
+                        val contributorUiModels = contributors.toUiCollection()
                         if (contributorUiModels.isEmpty) {
                             AboutContributorsUiState.Empty
                         } else {

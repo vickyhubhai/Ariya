@@ -250,7 +250,7 @@ internal object DesktopKeyNames {
     private val navigation: Map<String, Key> = mapOf(
         "Space" to Key.Spacebar, "Enter" to Key.Enter, "Escape" to Key.Escape,
         "Tab" to Key.Tab, "Backspace" to Key.Backspace, "Delete" to Key.Delete,
-        "Insert" to Key.Insert, "Home" to Key.Home, "End" to Key.MoveEnd,
+        "Insert" to Key.Insert, "Home" to Key.MoveHome, "End" to Key.MoveEnd,
         "Page Up" to Key.PageUp, "Page Down" to Key.PageDown,
         "Left" to Key.DirectionLeft, "Right" to Key.DirectionRight,
         "Up" to Key.DirectionUp, "Down" to Key.DirectionDown,

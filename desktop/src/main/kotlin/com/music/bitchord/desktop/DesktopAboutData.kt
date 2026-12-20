@@ -68,7 +68,7 @@ internal object DesktopAbout {
 
     /** Official Ariya links shown beside the app identity. */
     val primaryLinks = listOf(
-        DesktopAboutLink("Instagram (@_sleepy.vicky)", INSTAGRAM_URL),
+        DesktopAboutLink("Instagram (iamvicky.root)", INSTAGRAM_URL),
         DesktopAboutLink("Website", WEBSITE_URL),
         DesktopAboutLink("Privacy Policy", PRIVACY_URL),
     )

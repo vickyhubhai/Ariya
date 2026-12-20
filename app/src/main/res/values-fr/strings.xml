@@ -974,7 +974,7 @@
     <string name="onboarding_community_github_desc">Ajoutez le dépôt à vos favoris et suivez ses versions.</string>
     <string name="onboarding_community_discord_title">Rejoindre Discord</string>
     <string name="onboarding_community_instagram_title">Suivre sur Instagram</string>
-    <string name="onboarding_community_instagram_desc">Suivez @_sleepy.vicky pour les actualités et les annonces.</string>
+    <string name="onboarding_community_instagram_desc">Suivez iamvicky.root pour les actualités et les annonces.</string>
     <string name="onboarding_community_donate_desc">Soutenez le développement continu.</string>
     <string name="unsaved_account_dialog_text">Votre compte actuel n\'a pas encore été enregistré. Souhaitez-vous l\'enregistrer avant d\'ajouter un autre compte ?</string>
     <string name="unsaved_account_dialog_cancel">Annuler la connexion</string>

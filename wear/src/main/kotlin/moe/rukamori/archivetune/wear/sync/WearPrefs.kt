@@ -6,10 +6,12 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-class WearPrefs(private val preferences: SharedPreferences) {
+private const val KEY_PLAYBACK = "wear_playback_state"
+private const val KEY_CONNECTED = "wear_connected"
+
+class WearPrefs(private val context: Context) {
+    private val preferences: SharedPreferences = context.getSharedPreferences("ariya_wear_prefs", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
-    private const val KEY_PLAYBACK = "wear_playback_state"
-    private const val KEY_CONNECTED = "wear_connected"
 
     fun savePlaybackState(state: WearPlaybackState) {
         preferences.edit()
@@ -19,7 +21,7 @@ class WearPrefs(private val preferences: SharedPreferences) {
     }
 
     fun loadPlaybackState(): WearPlaybackState? {
-        val jsonStr = preferences.getString(KEY_PLAYBACK) ?: return null
+        val jsonStr = preferences.getString(KEY_PLAYBACK, null) ?: return null
         return try {
             json.decodeFromString<WearPlaybackState>(jsonStr)
         } catch (e: Exception) {
@@ -34,9 +36,7 @@ class WearPrefs(private val preferences: SharedPreferences) {
 
         fun get(context: Context): WearPrefs {
             return instance ?: synchronized(this) {
-                instance ?: WearPrefs(
-                    context.getSharedPreferences("ariya_wear_prefs", Context.MODE_PRIVATE)
-                ).also { instance = it }
+                instance ?: WearPrefs(context).also { instance = it }
             }
         }
     }

@@ -1,9 +1,6 @@
 package moe.rukamori.archivetune.wear.sync
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
-import androidx.wear.client.WearClient
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
@@ -11,22 +8,23 @@ import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataItem
-import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Node
+import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.coroutines.CoroutineContext
+import com.google.android.gms.wearable.PutDataRequest
 
 const val WEAR_CAPABILITY = "ariya_wear_now_playing"
 const val DATA_PATH_PLAYBACK = "/playback"
@@ -54,25 +52,30 @@ class WearSyncManager private constructor(context: Context) {
     private var messageClient: MessageClient? = null
     private var capabilityClient: CapabilityClient? = null
     private var connectedNodeId: String? = null
+    private var syncJob: Job? = null
+    private lateinit var dataListener: DataClient.OnDataChangedListener
+    private lateinit var capabilityListener: CapabilityClient.OnCapabilityChangedListener
 
     fun start() {
         if (scope != null) return
-        scope = CoroutineScope(Dispatchers.Main.immediate + Job())
+        val job = Job()
+        scope = CoroutineScope(Dispatchers.Main.immediate + job)
+        syncJob = job
         dataClient = Wearable.getDataClient(context)
         messageClient = Wearable.getMessageClient(context)
         capabilityClient = Wearable.getCapabilityClient(context)
 
-        dataClient?.addListener(object : DataClient.OnDataChangedListener {
+        dataListener = object : DataClient.OnDataChangedListener {
             override fun onDataChanged(dataEvents: DataEventBuffer) {
                 for (event in dataEvents) {
                     if (event.type == DataEvent.TYPE_DELETED) continue
                     val dataItem = event.dataItem
                     if (dataItem.uri.path == DATA_PATH_PLAYBACK) {
-                        val dataMap = DataMapItem(dataItem).dataMap
+                        val dataMap = DataMapItem.fromDataItem(dataItem).dataMap
                         val jsonStr = dataMap.getString("playback_json") ?: continue
                         try {
                             val state = json.decodeFromString<WearPlaybackState>(jsonStr)
-                            _playbackState.update { state.copy(connectionStatus = "connected") }
+                            _playbackState.value = state.copy(connectionStatus = "connected")
                         } catch (e: Exception) {
                             // ignore malformed data
                         }
@@ -80,26 +83,27 @@ class WearSyncManager private constructor(context: Context) {
                 }
                 dataEvents.release()
             }
-        })
+        }
 
-        capabilityClient?.addListener(
-            object : CapabilityClient.OnCapabilityChangedListener {
-                override fun onCapabilityChanged(capabilityInfo: CapabilityInfo) {
-                    updateConnectedNodes(capabilityInfo.nodes)
-                }
-            },
-            WEAR_CAPABILITY
-        )
+        capabilityListener = object : CapabilityClient.OnCapabilityChangedListener {
+            override fun onCapabilityChanged(capabilityInfo: CapabilityInfo) {
+                updateConnectedNodes(capabilityInfo.nodes)
+            }
+        }
+
+        dataClient?.addListener(dataListener)
+        capabilityClient?.addListener(capabilityListener, WEAR_CAPABILITY)
 
         capabilityClient?.getCapability(WEAR_CAPABILITY, CapabilityClient.FILTER_REACHABLE)
-            .addOnSuccessListener { info -> updateConnectedNodes(info.nodes) }
+            ?.addOnSuccessListener { info -> updateConnectedNodes(info.nodes) }
     }
 
     fun stop() {
-        dataClient?.removeListener(null)
-        capabilityClient?.removeListener(null)
-        scope?.job.cancel()
+        dataClient?.removeListener(dataListener)
+        capabilityClient?.removeListener(capabilityListener)
+        syncJob?.cancel()
         scope = null
+        syncJob = null
     }
 
     private fun updateConnectedNodes(nodes: Set<Node>) {
@@ -110,7 +114,7 @@ class WearSyncManager private constructor(context: Context) {
         scope?.launch {
             val nodes = connectedNodeId?.let { setOf(it) } ?: emptySet()
             if (nodes.isEmpty()) return@launch
-            val putDataRequest = com.google.android.gms.wearable.PutDataMapRequest.create(DATA_PATH_PLAYBACK)
+            val putDataRequest = PutDataMapRequest.create(DATA_PATH_PLAYBACK)
             val dataMap = putDataRequest.dataMap
             dataMap.putString("playback_json", json.encodeToString(state))
             dataMap.putLong("timestamp", System.currentTimeMillis())

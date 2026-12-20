@@ -5,12 +5,19 @@ on:
     branches: [main, migration/neptune-1.2.0]
   pull_request:
     branches: [main, migration/neptune-1.2.0]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Target release tag label for this manual CI run (e.g. v2.0.0)
+        required: false
+        default: v2.0.0
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.tag || 'v2.0.0' }}
   cancel-in-progress: true
 
 jobs:
@@ -29,13 +36,13 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools,platforms;android-37.0,build-tools;36.0.0,ndk;27.2.12479018,cmake;3.22.1
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0 ndk;28.2.13676358 cmake;3.22.1'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Dependency check
-        run: ./gradlew --no-daemon :app:dependencies --configuration releaseRuntimeClasspath -q
+        run: ./gradlew --no-daemon :app:dependencies --configuration fossMobileUniversalReleaseRuntimeClasspath -q
 
       - name: Unit tests
         run: ./gradlew --no-daemon testFossMobileUniversalDebugUnitTest
@@ -61,7 +68,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools,platforms;android-36.0,build-tools;36.0.0
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -71,7 +78,7 @@ jobs:
 
   desktop:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -79,12 +86,23 @@ jobs:
           - os: ubuntu-latest
             target: linux
             arch: x64
+            formats: "deb rpm AppImage"
+          - os: ubuntu-24.04-arm
+            target: linux
+            arch: arm64
+            formats: "deb rpm AppImage"
           - os: windows-latest
             target: windows
             arch: x64
-          - os: macos-latest
+            formats: "exe msi zip"
+          - os: macos-15
+            target: macos
+            arch: arm64
+            formats: "dmg"
+          - os: macos-15-intel
             target: macos
             arch: x64
+            formats: "dmg"
     steps:
       - uses: actions/checkout@v4
 
@@ -97,39 +115,77 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install native build tools (Linux)
+      - name: Install native build and package tools (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -y && sudo apt-get install -y cmake ninja-build mingw-w64
+          sudo apt-get update -y
+          sudo apt-get install -y cmake ninja-build fakeroot rpm
+          for tool in cmake ninja g++ fakeroot rpmbuild dpkg-deb; do command -v "$tool"; done
 
       - name: Install native build tools (Windows)
         if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          choco install -y cmake ninja mingw 2>$null || true
-          Get-Command cmake -ErrorAction SilentlyContinue
-          Get-Command ninja -ErrorAction SilentlyContinue
-          Get-Command gcc -ErrorAction SilentlyContinue
+          choco install -y mingw --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'choco install mingw failed' }
+          $gpp = Get-Command g++ -ErrorAction SilentlyContinue
+          if ($gpp) {
+            $gppDir = Split-Path $gpp.Source -Parent
+          } else {
+            $gppFile = Get-ChildItem 'C:\ProgramData\mingw64','C:\ProgramData\chocolatey\lib\mingw','C:\tools\mingw64','C:\Program Files\mingw64' -Recurse -Filter g++.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $gppFile) { throw 'g++.exe not found after installing mingw' }
+            $gppDir = $gppFile.DirectoryName
+          }
+          Write-Output "mingw g++ directory: $gppDir"
+          Write-Output $gppDir | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          foreach ($tool in 'cmake','ninja') {
+            $cmd = Get-Command $tool -ErrorAction SilentlyContinue
+            if (-not $cmd) { throw "$tool is required but was not found" }
+            Write-Output "$tool: $($cmd.Source)"
+          }
 
       - name: Install native build tools (macOS)
         if: runner.os == 'macOS'
-        run: |
-          brew install cmake ninja
+        run: brew install cmake ninja
 
-      - name: Compile desktop
-        run: ./gradlew --no-daemon -Pariya.target=${{ matrix.target }} -Pariya.arch=${{ matrix.arch }} :desktop:compileKotlin
-
-      - name: Stage desktop packages
-        run: ./gradlew --no-daemon -Pariya.target=${{ matrix.target }} -Pariya.arch=${{ matrix.arch }} -Pariya.requireNative=true :desktop:stageRelease
-
-      - name: Validate staged artifacts exist
+      - name: Install appimagetool (Linux, mandatory for AppImage)
+        if: runner.os == 'Linux'
+        shell: bash
         run: |
           set -euo pipefail
-          files=$(find desktop/build/release-staging -type f ! -name '*.sha256' | sort)
+          mkdir -p "$RUNNER_TEMP/bin"
+          case "${{ matrix.arch }}" in
+            arm64) tool_url="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage" ;;
+            *) tool_url="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" ;;
+          esac
+          curl -fsSL -o "$RUNNER_TEMP/bin/appimagetool" "$tool_url"
+          chmod +x "$RUNNER_TEMP/bin/appimagetool"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "ARIYA_APPIMAGETOOL=appimagetool" >> "$GITHUB_ENV"
+
+      - name: Compile desktop
+        shell: bash
+        run: ./gradlew --no-daemon "-Pariya.target=${{ matrix.target }}" "-Pariya.arch=${{ matrix.arch }}" :desktop:compileKotlin
+
+      - name: Stage desktop packages
+        shell: bash
+        run: ./gradlew --no-daemon "-Pariya.target=${{ matrix.target }}" "-Pariya.arch=${{ matrix.arch }}" "-Pariya.requireNative=true" :desktop:stageRelease
+
+      - name: Validate staged artifacts and required formats
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="desktop/build/release-staging"
+          test -d "$dir" || { echo "::error::No desktop staging directory at $dir"; exit 1; }
+          files=$(find "$dir" -maxdepth 1 -type f ! -name 'SHA256SUMS*' | sort)
           test -n "$files" || { echo "::error::No desktop artifacts staged"; exit 1; }
           echo "$files" | while read -r f; do
             test -s "$f" || { echo "::error::Empty artifact: $f"; exit 1; }
             size=$(stat -c %s "$f" 2>/dev/null || stat -f %z "$f")
             echo "validated: $f (${size} bytes)"
+          done
+          for fmt in ${{ matrix.formats }}; do
+            find "$dir" -maxdepth 1 -type f -iname "*.$fmt" | grep -q . || { echo "::error::Missing .$fmt artifact for ${{ matrix.target }}-${{ matrix.arch }}"; exit 1; }
           done
 
       - name: Upload desktop staging artifacts
@@ -138,3 +194,31 @@ jobs:
           name: desktop-${{ matrix.target }}-${{ matrix.arch }}
           path: desktop/build/release-staging/
           retention-days: 7
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          XCODE_APP="$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)"
+          echo "Selecting $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Verify iOS project metadata
+        run: |
+          set -euo pipefail
+          test -f ios/Ariya.xcodeproj/project.pbxproj
+          test -f ios/Ariya.xcodeproj/xcshareddata/xcschemes/Ariya.xcscheme
+          test -f ios/Ariya/Info.plist
+          test -f ios/Ariya/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          plutil -lint ios/Ariya/Info.plist
+          xcodebuild -resolvePackageDependencies -project ios/Ariya.xcodeproj -scheme Ariya
+
+      - name: Build iOS app (Debug simulator)
+        run: |
+          xcodebuild -project ios/Ariya.xcodeproj -scheme Ariya -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build

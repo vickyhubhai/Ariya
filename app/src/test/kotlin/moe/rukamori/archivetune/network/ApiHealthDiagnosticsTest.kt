@@ -145,7 +145,7 @@ class ApiHealthDiagnosticsTest {
         assertTrue(result.latencyMs >= 0L)
         val recorded = server.takeRequest()
         assertEquals("HEAD", recorded.method)
-        assertEquals("Ariya/1.9.0 (Android)", recorded.getHeader("User-Agent"))
+        assertEquals("Ariya/2.0.0 (Android)", recorded.getHeader("User-Agent"))
     }
 
     @Test

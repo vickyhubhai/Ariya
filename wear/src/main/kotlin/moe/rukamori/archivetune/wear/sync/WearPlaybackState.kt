@@ -37,6 +37,7 @@ data class WearPlaybackState(
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val connectionStatus: String = "disconnected",
     val updatedAtMs: Long = 0L,
 ) {
     val hasTrack: Boolean get() = title.isNotBlank()

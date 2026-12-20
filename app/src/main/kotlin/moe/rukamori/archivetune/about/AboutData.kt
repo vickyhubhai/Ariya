@@ -15,7 +15,7 @@ import moe.rukamori.archivetune.about.AboutTranslationContributorCollection
 import moe.rukamori.archivetune.currentBuildHash
 
 internal const val MaxDisplayedContributors = 20
-internal const val ContributorsReadMoreUrl = ""
+internal const val ContributorsReadMoreUrl = "https://github.com/vickyhubhai/Ariya/graphs/contributors"
 internal const val AriyaInstagramUrl = "https://www.instagram.com/_sleepy.vicky/"
 internal const val AriyaWebsiteUrl = "https://ariyamusic.us.ci/"
 internal const val AriyaPrivacyPolicyUrl = "https://ariyamusic.us.ci/privacy"
@@ -84,7 +84,7 @@ internal fun buildAboutUiModel(
 )
 
 internal fun AboutContributorCollection.toUiCollection(): AboutContributorUiCollection {
-    val contributors = ArrayList<AboutContributorUiModel>(MaxDisplayedContributors)
+    val contributors = ArrayList<AboutContributorUiModel>(size)
     forEach { contributor ->
         contributors.add(contributor.toUiModel())
     }

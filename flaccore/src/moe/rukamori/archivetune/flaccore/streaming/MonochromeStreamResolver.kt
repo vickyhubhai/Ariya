@@ -23,12 +23,17 @@ class MonochromeStreamResolver(
             logger.d("monochrome disabled in config")
             return null
         }
+        // Monochrome's API has no quality-selection parameter: /track/$id and /search/tracks
+        // accept no format or quality argument. The requestedQuality is logged for diagnostics
+        // but never sent to the provider. Whatever quality the track actually has is what is
+        // returned, with real metadata parsed from the FLAC header.
+        logger.d("resolve title='${query.title}' requestedQuality=$requestedQuality provider=$ORIGIN (no provider-level quality selection supported)")
         val result = source.resolve(query)
         return when (result) {
             is MonochromeResolveResult.Found -> {
                 val now = System.currentTimeMillis()
                 val expiresAtMs = now + DEFAULT_TTL_MS
-                logger.d("resolved origin=$ORIGIN expiresInSec=${DEFAULT_TTL_MS / 1000}")
+                logger.d("resolved origin=$ORIGIN expiresInSec=${DEFAULT_TTL_MS / 1000} requestedQuality=$requestedQuality actualBitsPerSample=${result.flacInfo.bitsPerSample} actualSampleRateHz=${result.flacInfo.sampleRateHz}")
                 FlacStreamUrl(
                     url = result.url,
                     expiresAtMs = expiresAtMs,

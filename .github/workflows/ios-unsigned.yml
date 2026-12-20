@@ -1,0 +1,160 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [migration/neptune-1.2.0]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release tag to upload the unsigned IPA to
+        required: false
+        default: v2.0.0
+        type: string
+      upload_to_release:
+        description: Upload unsigned IPA and checksum to the existing GitHub release
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-unsigned-${{ inputs.tag || 'v2.0.0' }}
+  cancel-in-progress: false
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          XCODE_APP="$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)"
+          echo "Selecting $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Verify iOS project metadata
+        run: |
+          set -euo pipefail
+          test -f ios/Ariya.xcodeproj/project.pbxproj
+          test -f ios/Ariya.xcodeproj/xcshareddata/xcschemes/Ariya.xcscheme
+          test -f ios/Ariya/Info.plist
+          test -f ios/Ariya/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          plutil -lint ios/Ariya/Info.plist
+          xcodebuild -resolvePackageDependencies -project ios/Ariya.xcodeproj -scheme Ariya
+
+      - name: Build unsigned Release iPhoneOS app (arm64)
+        env:
+          VERSION_TAG: ${{ inputs.tag || 'v2.0.0' }}
+        run: |
+          set -euo pipefail
+          VERSION_NUMBER="${VERSION_TAG#v}"
+          xcodebuild \
+            -project ios/Ariya.xcodeproj \
+            -scheme Ariya \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios-derived \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            MARKETING_VERSION="$VERSION_NUMBER" \
+            CURRENT_PROJECT_VERSION=22 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            ENABLE_BITCODE=NO \
+            clean build
+
+      - name: Package Payload/Ariya.app into unsigned IPA
+        env:
+          VERSION_TAG: ${{ inputs.tag || 'v2.0.0' }}
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios-derived/Build/Products/Release-iphoneos/Ariya.app"
+          test -d "$APP_PATH" || { echo "::error::Missing built app at $APP_PATH"; exit 1; }
+
+          OUT_DIR="dist/ios"
+          IPA_NAME="Ariya-iOS-${VERSION_TAG}-unsigned.ipa"
+          rm -rf "$OUT_DIR" build/ipa-stage
+          mkdir -p "$OUT_DIR" build/ipa-stage/Payload
+          cp -R "$APP_PATH" build/ipa-stage/Payload/Ariya.app
+
+          (
+            cd build/ipa-stage
+            zip -r -y "../../${OUT_DIR}/${IPA_NAME}" Payload
+          )
+
+          (
+            cd "$OUT_DIR"
+            shasum -a 256 "$IPA_NAME" > "${IPA_NAME}.sha256"
+            cat "${IPA_NAME}.sha256"
+          )
+
+      - name: Verify IPA structure, architecture, device SDK, and Info.plist
+        env:
+          VERSION_TAG: ${{ inputs.tag || 'v2.0.0' }}
+        run: |
+          set -euo pipefail
+          IPA_PATH="dist/ios/Ariya-iOS-${VERSION_TAG}-unsigned.ipa"
+          test -s "$IPA_PATH"
+          unzip -l "$IPA_PATH" | grep -F "Payload/Ariya.app/Ariya"
+          unzip -l "$IPA_PATH" | grep -F "Payload/Ariya.app/Info.plist"
+
+          rm -rf build/ipa-verify
+          mkdir -p build/ipa-verify
+          unzip -q "$IPA_PATH" -d build/ipa-verify
+
+          BIN="build/ipa-verify/Payload/Ariya.app/Ariya"
+          PLIST="build/ipa-verify/Payload/Ariya.app/Info.plist"
+
+          echo "=== lipo ==="
+          lipo -info "$BIN"
+          lipo -info "$BIN" | grep -qw arm64
+
+          echo "=== vtool platform check (must be IOS, not IOSSIMULATOR) ==="
+          vtool -show-build "$BIN" | tee "$RUNNER_TEMP/vtool.txt"
+          grep -qi "platform IOS$" "$RUNNER_TEMP/vtool.txt"
+
+          echo "=== Info.plist ==="
+          DISPLAY_NAME=$(plutil -extract CFBundleDisplayName raw "$PLIST")
+          BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$PLIST")
+          SHORT_VER=$(plutil -extract CFBundleShortVersionString raw "$PLIST")
+          BUILD_VER=$(plutil -extract CFBundleVersion raw "$PLIST")
+          echo "DisplayName=$DISPLAY_NAME BundleID=$BUNDLE_ID Version=$SHORT_VER Build=$BUILD_VER"
+          test "$DISPLAY_NAME" = "Ariya"
+          test "$BUNDLE_ID" = "com.ariya.music"
+          test "$SHORT_VER" = "${VERSION_TAG#v}"
+          test "$BUILD_VER" = "22"
+
+          echo "=== SHA-256 verification ==="
+          (cd dist/ios && shasum -a 256 -c "Ariya-iOS-${VERSION_TAG}-unsigned.ipa.sha256")
+
+      - name: Upload unsigned IPA workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-${{ inputs.tag || 'v2.0.0' }}
+          path: dist/ios/
+          retention-days: 30
+
+      - name: Upload unsigned IPA to existing GitHub Release
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.upload_to_release == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || 'v2.0.0' }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" > /dev/null
+          gh release upload "$TAG" \
+            "dist/ios/Ariya-iOS-${TAG}-unsigned.ipa" \
+            "dist/ios/Ariya-iOS-${TAG}-unsigned.ipa.sha256" \
+            --clobber
