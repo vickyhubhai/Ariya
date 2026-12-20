@@ -21,8 +21,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.aicontentfilter.AiContentFilterPolicy
 import moe.rukamori.archivetune.aicontentfilter.FilterAiContentUseCase
 import moe.rukamori.archivetune.aicontentfilter.LoadAiContentFilterPolicyUseCase
@@ -390,7 +392,7 @@ class HomeFeedCoordinatorTest {
             coordinator.prefetchCommunitySectionIfNeeded()
 
             bufferUpdated.await()
-            kotlinx.coroutines.delay(50)
+            awaitLoadingFinished()
             assertEquals(communitySection, coordinator.communitySection.value)
             assertEquals("cont_3", coordinator.homePage.value?.continuation)
             assertEquals(listOf(initialSection, bufferSection), coordinator.homePage.value?.sections)
@@ -454,6 +456,7 @@ class HomeFeedCoordinatorTest {
             coordinator.prefetchCommunitySectionIfNeeded()
 
             communityUpdated.await()
+            awaitLoadingFinished()
             assertEquals(communitySection, coordinator.communitySection.value)
             assertEquals("cont_3", coordinator.homePage.value?.continuation)
             assertEquals(listOf(initialSection, middleSection), coordinator.homePage.value?.sections)
@@ -491,13 +494,19 @@ class HomeFeedCoordinatorTest {
             coordinator.prefetchCommunitySectionIfNeeded()
 
             requestStarted.await()
-            kotlinx.coroutines.delay(50)
+            awaitLoadingFinished()
 
             assertNull(coordinator.communitySection.value)
             assertEquals(initialPage, coordinator.homePage.value)
             assertFalse(coordinator.isLoadingMore.value)
         } finally {
             scope.coroutineContext[Job]?.cancelAndJoin()
+        }
+    }
+
+    private suspend fun awaitLoadingFinished() {
+        withTimeout(5_000) {
+            while (coordinator.isLoadingMore.value) delay(10)
         }
     }
 }
