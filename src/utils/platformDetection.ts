@@ -7,6 +7,7 @@
 
 export type AriyaPlatform =
   | "android"
+  | "wearos"
   | "ios"
   | "windows"
   | "macos"
@@ -24,6 +25,7 @@ export interface PlatformInfo {
   userAgent: string;
 }
 
+const WEAROS_REGEX = /Wear OS|WearOS/i;
 const ANDROID_REGEX = /Android/;
 const IOS_REGEX = /iPhone|iPad|iPod/;
 const WINDOWS_REGEX = /Windows/;
@@ -33,6 +35,8 @@ const TABLET_REGEX = /iPad|Tablet|Nexus [0-9]|Kindle|Silk/;
 const MOBILE_REGEX = /Mobile|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/;
 
 function detectPlatform(userAgent: string): AriyaPlatform {
+  // Wear OS user agents also contain "Android", so check Wear first.
+  if (WEAROS_REGEX.test(userAgent)) return "wearos";
   if (ANDROID_REGEX.test(userAgent) && !WINDOWS_REGEX.test(userAgent)) {
     return "android";
   }
@@ -91,6 +95,8 @@ export function getPlatformLabel(platform: AriyaPlatform): string {
   switch (platform) {
     case "android":
       return "Android";
+    case "wearos":
+      return "Wear OS";
     case "ios":
       return "iOS";
     case "windows":
@@ -108,6 +114,8 @@ export function getPlatformDownloadLabel(platform: AriyaPlatform): string {
   switch (platform) {
     case "android":
       return "Get Ariya on Google Play";
+    case "wearos":
+      return "Download for Wear OS";
     case "ios":
       return "Get Ariya on iOS";
     case "windows":

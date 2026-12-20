@@ -2,25 +2,24 @@
  * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  *
  * Intelligent download platform selector for Ariya.
- * Detects user platform and shows the appropriate download option.
- * Falls back to GitHub Releases when platform-specific assets are unavailable.
+ * Detects user platform and lists every matching asset from the latest
+ * GitHub release (all architectures/formats, e.g. macOS arm64 + x64,
+ * Windows Setup/MSI/Portable, Linux x64/arm64). "Other Platforms" lists
+ * all release downloads grouped by platform, including Wear OS and iOS.
  */
 
 import { motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Download,
   Globe,
   Github,
   Smartphone,
-  Laptop,
   Apple,
   Monitor,
   Terminal,
-  Shell,
-  HelpCircle,
+  Watch,
 } from "lucide-react";
-import { DotButton } from "../components/ui/DotButton";
 import { DotSurface } from "../components/ui/DotSurface";
 import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { t } from "../locales/i18n";
@@ -35,8 +34,12 @@ import {
 } from "../utils/platformDetection";
 import {
   filterAssetsByPlatform,
-  type GitHubReleaseAsset,
+  formatFileSize,
+  getAssetForPlatform,
   getPlatformAssetLabel,
+  groupAssetsByPlatform,
+  type GitHubReleaseAsset,
+  type ReleasePlatformId,
 } from "../utils/githubRelease";
 import { useGitHubRelease } from "../utils/useGitHubRelease";
 
@@ -51,6 +54,11 @@ const PLATFORM_OPTIONS: DownloadPlatform[] = [
     id: "android",
     label: "Android",
     icon: <Smartphone className="h-5 w-5" />,
+  },
+  {
+    id: "wearos",
+    label: "Wear OS",
+    icon: <Watch className="h-5 w-5" />,
   },
   {
     id: "windows",
@@ -79,77 +87,94 @@ const PLATFORM_OPTIONS: DownloadPlatform[] = [
   },
 ];
 
+const GROUP_LABELS: Record<ReleasePlatformId, string> = {
+  windows: "Windows",
+  macos: "macOS",
+  linux: "Linux",
+  android: "Android",
+  wearos: "Wear OS",
+  ios: "iOS",
+  other: "Other",
+};
+
+function AssetRow({ asset }: { asset: GitHubReleaseAsset }) {
+  return (
+    <a
+      href={asset.browser_download_url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={asset.name}
+      className="accent-transition active:scale-[0.98] flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-left transition-colors hover:border-[var(--accent-border)] hover:bg-[var(--bg-surface-hover)]"
+    >
+      <Download className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-sans text-xs font-medium text-[var(--text-primary)]">
+          {getPlatformAssetLabel(asset.name)}
+        </span>
+        <span className="block truncate font-mono text-[10px] text-[var(--text-muted)]">
+          {asset.name}
+        </span>
+      </span>
+      <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+        {formatFileSize(asset.size)}
+      </span>
+    </a>
+  );
+}
+
 export function DownloadPlatformSelector() {
-  const { release, loading, error, refetch } = useGitHubRelease();
+  const { release, loading, error } = useGitHubRelease();
   const [detected, setDetected] = useState<AriyaPlatform | null>(null);
-  const [selected, setSelected] = useState<AriyaPlatform | "other" | null>(null);
-  const [selectedAsset, setSelectedAsset] = useState<GitHubReleaseAsset | null>(
+  const [selected, setSelected] = useState<AriyaPlatform | "other" | null>(
     null
   );
 
   useEffect(() => {
     const info = detectUserPlatform();
     setDetected(info.platform);
-    if (!selected) {
-      setSelected(info.platform);
-    }
+    setSelected(info.platform);
   }, []);
 
-  useEffect(() => {
-    if (!release || !selected) return;
-    if (selected === "android") {
-      setSelectedAsset(null);
-      return;
-    }
-    const platformKey = selected as string;
-    const asset = filterAssetsByPlatform(release.assets, platformKey)[0];
-    setSelectedAsset(asset ?? null);
+  const selectedAssets = useMemo<GitHubReleaseAsset[]>(() => {
+    if (!release || !selected || selected === "other") return [];
+    return filterAssetsByPlatform(release.assets, selected);
   }, [release, selected]);
 
-  const handlePlatformSelect = (id: AriyaPlatform | "other") => {
-    setSelected(id);
-    if (id === "android" || id === "other") {
-      setSelectedAsset(null);
-      return;
+  const primaryAsset = useMemo<GitHubReleaseAsset | null>(() => {
+    if (!release || !selected || selected === "other" || selected === "android") {
+      return null;
     }
-    if (release) {
-      const platformKey = id as string;
-      const asset = filterAssetsByPlatform(release.assets, platformKey)[0];
-      setSelectedAsset(asset ?? null);
-    }
-  };
+    return getAssetForPlatform(release.assets, selected);
+  }, [release, selected]);
 
-  const getDownloadUrl = (): string => {
-    if (selected === "android" || selected === "other") {
-      return selected === "other" ? getRepoUrl() : getPlayStoreUrl();
-    }
-    if (selectedAsset) {
-      return selectedAsset.browser_download_url;
-    }
-    return getReleasesUrl();
-  };
-
-  const getDownloadLabel = (): string => {
-    if (selected === "android") {
-      return t("cta_download_apk");
-    }
-    if (selected === "other") {
-      return "View on GitHub";
-    }
-    if (selectedAsset) {
-      return `Download ${getPlatformAssetLabel(selectedAsset.name)}`;
-    }
-    return "View on GitHub";
-  };
+  const groupedAssets = useMemo(() => {
+    if (!release || selected !== "other") return [];
+    return groupAssetsByPlatform(release.assets);
+  }, [release, selected]);
 
   const isAndroid = selected === "android";
   const isOther = selected === "other";
-  const hasAsset = Boolean(selectedAsset);
   const platformName = selected
     ? selected === "other"
       ? "Other"
       : getPlatformLabel(selected as AriyaPlatform)
     : getPlatformLabel(detected ?? "unknown");
+
+  const getDownloadUrl = (): string => {
+    if (isAndroid) return getPlayStoreUrl();
+    if (isOther) return getReleasesUrl();
+    if (primaryAsset) return primaryAsset.browser_download_url;
+    return getReleasesUrl();
+  };
+
+  const getDownloadLabel = (): string => {
+    if (isAndroid) return t("cta_download_apk");
+    if (isOther) return "View all releases on GitHub";
+    if (primaryAsset) {
+      return `Download ${getPlatformAssetLabel(primaryAsset.name)}`;
+    }
+    return "View on GitHub";
+  };
 
   const detectedLabel =
     detected && detected !== "unknown"
@@ -170,9 +195,10 @@ export function DownloadPlatformSelector() {
             Get Ariya on your device
           </h2>
           <p className="max-w-xl font-sans text-base leading-relaxed text-[var(--text-secondary)]">
-            Choose your platform below. Android users get the official app
-            directly from Google Play. All other platforms download from
-            GitHub Releases.
+            Choose your platform below. Every version from the latest GitHub
+            release is listed here — macOS arm64/x64, Windows Setup/MSI/
+            Portable, Linux x64/arm64, Android, Wear OS, iOS and more.
+            Android is also available on Google Play.
           </p>
         </ScrollReveal>
 
@@ -191,7 +217,7 @@ export function DownloadPlatformSelector() {
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => handlePlatformSelect(opt.id)}
+                        onClick={() => setSelected(opt.id)}
                         className={`accent-transition active:scale-[0.96] flex w-full cursor-pointer items-center justify-between gap-3 border px-3.5 py-2.5 rounded-[var(--radius-md)] text-left transition-colors ${
                           isActive
                             ? "border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
@@ -257,8 +283,8 @@ export function DownloadPlatformSelector() {
                     </p>
                     <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
                       {isOther
-                        ? "View on GitHub"
-                        : selected === "android"
+                        ? "All downloads"
+                        : isAndroid
                           ? t("cta_download_apk")
                           : getPlatformDownloadLabel(
                               selected as AriyaPlatform
@@ -277,34 +303,57 @@ export function DownloadPlatformSelector() {
                           : "border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--accent-border)] hover:bg-[var(--bg-surface-hover)]"
                       }`}
                     >
-{isAndroid ? (
-                          <Smartphone className="h-5 w-5" />
-                        ) : (
+                      {isAndroid ? (
+                        <Smartphone className="h-5 w-5" />
+                      ) : (
                         <Download className="h-5 w-5" />
                       )}
                       <span>{getDownloadLabel()}</span>
                     </a>
                   </div>
 
-                  {!isAndroid && hasAsset && selectedAsset && (
-                    <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-center">
-                      <Shell className="h-4 w-4 text-[var(--text-muted)]" />
-                      <span className="font-mono text-xs text-[var(--text-secondary)]">
-                        {selectedAsset.name}
-                      </span>
-                      <span className="font-mono text-xs text-[var(--text-muted)]">
-                        · {getPlatformAssetLabel(selectedAsset.name)}
-                      </span>
+                  {!isOther && selectedAssets.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                        {isAndroid
+                          ? "Direct downloads from GitHub"
+                          : `All ${platformName} downloads`}
+                        {release?.version ? ` · ${release.version}` : ""}
+                      </p>
+                      <div className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
+                        {selectedAssets.map((asset) => (
+                          <AssetRow key={asset.name} asset={asset} />
+                        ))}
+                      </div>
                     </div>
                   )}
 
-                  {!isAndroid && !hasAsset && !loading && !error && (
-                    <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]/50 px-3 py-2 text-center">
-                      <span className="font-mono text-xs text-[var(--text-muted)]">
-                        No {platformName} release available
-                      </span>
+                  {isOther && groupedAssets.length > 0 && (
+                    <div className="max-h-[32rem] space-y-4 overflow-y-auto pr-1">
+                      {groupedAssets.map((group) => (
+                        <div key={group.platform} className="space-y-1.5">
+                          <p className="font-mono text-[10px] tracking-wider text-[var(--text-muted)] uppercase">
+                            {GROUP_LABELS[group.platform]}
+                            {release?.version ? ` · ${release.version}` : ""}
+                          </p>
+                          {group.assets.map((asset) => (
+                            <AssetRow key={asset.name} asset={asset} />
+                          ))}
+                        </div>
+                      ))}
                     </div>
                   )}
+
+                  {!loading &&
+                    !error &&
+                    selectedAssets.length === 0 &&
+                    groupedAssets.length === 0 && (
+                      <div className="rounded-[var(--radius-md)] border border-[var(--border-hairline)] bg-[var(--bg-surface)]/50 px-3 py-2 text-center">
+                        <span className="font-mono text-xs text-[var(--text-muted)]">
+                          No {platformName} release available
+                        </span>
+                      </div>
+                    )}
 
                   <div className="flex flex-col gap-2 pt-4 border-t border-[var(--border-hairline)]">
                     <a
@@ -328,7 +377,7 @@ export function DownloadPlatformSelector() {
                   </div>
 
                   <p className="font-mono text-[10px] tracking-wider text-[var(--text-muted)] text-center">
-                    Android: Google Play · Others: GitHub Releases
+                    Android: Google Play + direct APKs · Others: GitHub Releases
                   </p>
                 </div>
               </DotSurface>
