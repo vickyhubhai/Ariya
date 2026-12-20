@@ -724,7 +724,7 @@ val stageRelease by tasks.registering {
     val prefix = "$releaseStem-"
     val nativeAnalysis = analysisNativeDir
     val nativeWindow = windowNativeDir
-    val appImage = layout.buildDirectory.dir("compose/binaries/main/app/Ariya")
+    val appImage = layout.buildDirectory.dir("compose/binaries/main/app")
     val requireNative = providers.gradleProperty("ariya.requireNative").orNull?.toBoolean() ?: false
     val analysisName = when (targetOs) {
         "windows" -> "bitchord_analysis.dll"
