@@ -732,6 +732,7 @@ val stageRelease by tasks.registering {
         else -> "libbitchord_analysis.so"
     }
     val windows = targetOs == "windows"
+    val macos = targetOs == "macos"
     doLast {
         val files = staging.get().asFile
             .listFiles { file: File -> file.isFile && file.name.startsWith(prefix) }
@@ -752,10 +753,8 @@ val stageRelease by tasks.registering {
                 add("native/$analysisName")
                 if (windows) add("native/bitchord_window.dll")
             }
-            val jars = when (targetOs) {
-                "macos" -> File(appImage.get().asFile, "Ariya.app/Contents/app")
-                else -> File(appImage.get().asFile, "app")
-            }.listFiles { file: File -> file.extension.equals("jar", true) }
+            val jars = (if (macos) File(appImage.get().asFile, "Ariya.app/Contents/app") else File(appImage.get().asFile, "app"))
+                .listFiles { file: File -> file.extension.equals("jar", true) }
                 .orEmpty()
             val unjarred = entries.filterNot { entry ->
                 jars.any { jar -> ZipFile(jar).use { it.getEntry(entry) != null } }
