@@ -68,6 +68,21 @@ public final class PlaybackManager: NSObject, ObservableObject {
         }
     }
 
+    private func refreshPlaybackState() {
+        switch audioPlayer.timeControlStatus {
+        case .playing:
+            isPlaying = true
+            state = .playing
+        case .paused:
+            isPlaying = false
+            state = .paused
+        case .waitingToPlayAtSpecifiedTime:
+            state = .buffering
+        @unknown default:
+            break
+        }
+    }
+
     private func observePlayer() {
         itemStatusObserver = audioPlayer.observe(\.currentItem?.status, options: .new) { [weak self] _, _ in
             Task { @MainActor in
@@ -78,20 +93,8 @@ public final class PlaybackManager: NSObject, ObservableObject {
         }
 
         playbackObserver = audioPlayer.observe(\.timeControlStatus, options: .new) { [weak self] _, _ in
-            Task { @MainActor in
-                guard let self = self else { return }
-                switch self.audioPlayer.timeControlStatus {
-                case .playing:
-                    self.isPlaying = true
-                    self.state = .playing
-                case .paused:
-                    self.isPlaying = false
-                    self.state = .paused
-                case .waitingToPlayAtSpecifiedTime:
-                    self.state = .buffering
-                @unknown default:
-                    break
-                }
+            Task { @MainActor [weak self] in
+                self?.refreshPlaybackState()
             }
         }
 

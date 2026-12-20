@@ -85,7 +85,7 @@ struct SearchBar: View {
         HStack {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField("Search tracks...", text: text, onCommit: onSearch)
+            TextField("Search tracks...", text: $text, onCommit: onSearch)
             if !text.isEmpty {
                 Button(action: { text = "" }) {
                     Image(systemName: "xmark.circle.fill")
