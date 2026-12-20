@@ -112,6 +112,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Set up Android SDK (required to configure shared Android modules)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.0'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -141,7 +146,7 @@ jobs:
           foreach ($tool in 'cmake','ninja') {
             $cmd = Get-Command $tool -ErrorAction SilentlyContinue
             if (-not $cmd) { throw "$tool is required but was not found" }
-            Write-Output "$tool: $($cmd.Source)"
+            Write-Output "${tool}: $($cmd.Source)"
           }
 
       - name: Install native build tools (macOS)

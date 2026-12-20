@@ -1,28 +1,15 @@
 {
   "colors" : [
     {
-      "components" : [
-        {
-          "key" : "red",
-          "value" : 0.0,
-          "type" : "uint8"
-        },
-        {
-          "key" : "green",
-          "value" : 122.0,
-          "type" : "uint8"
-        },
-        {
-          "key" : "blue",
-          "value" : 255.0,
-          "type" : "uint8"
-        },
-        {
-          "key" : "alpha",
-          "value" : 1.0,
-          "type" : "uint8"
+      "color" : {
+        "color-space" : "srgb",
+        "components" : {
+          "alpha" : "1.000",
+          "blue" : "1.000",
+          "green" : "0.478",
+          "red" : "0.000"
         }
-      ],
+      },
       "idiom" : "universal"
     }
   ],
