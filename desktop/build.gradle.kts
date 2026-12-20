@@ -680,15 +680,18 @@ val stageLinuxAppImage by tasks.registering {
     val appImageTool = providers.gradleProperty("ariya.appimagetool").orNull
         ?: System.getenv("ARIYA_APPIMAGETOOL")
         ?: "appimagetool"
-    onlyIf {
-        targetOs == "linux" && findOnPath(appImageTool, verify = false) != null
-    }
+    // Resolve outside the task closures: configuration cache cannot serialize build-script calls.
+    val appImageToolFile = if (targetOs == "linux") findOnPath(appImageTool, verify = false) else null
+    val appImageAvailable = appImageToolFile != null
+    val appImageCommand = appImageToolFile?.absolutePath ?: appImageTool
+    val appDir = layout.buildDirectory.dir("compose/binaries/main/app/Ariya")
+    val script = project.file("packaging/appimage.sh")
+    onlyIf { appImageAvailable }
     doLast {
-        val appDir = layout.buildDirectory.dir("compose/binaries/main/app/Ariya")
         val out = File(destinationDir.get().asFile.apply { mkdirs() }, targetName)
         val process = ProcessBuilder(
-            "bash", project.file("packaging/appimage.sh").absolutePath,
-            appDir.get().asFile.absolutePath, out.absolutePath, appImageTool
+            "bash", script.absolutePath,
+            appDir.get().asFile.absolutePath, out.absolutePath, appImageCommand
         ).inheritIO().start()
         val exit = process.waitFor()
         check(exit == 0) { "appimage.sh exited with code $exit" }
@@ -749,8 +752,10 @@ val stageRelease by tasks.registering {
                 add("native/$analysisName")
                 if (windows) add("native/bitchord_window.dll")
             }
-            val jars = File(appImage.get().asFile, "app")
-                .listFiles { file: File -> file.extension.equals("jar", true) }
+            val jars = when (targetOs) {
+                "macos" -> File(appImage.get().asFile, "Ariya.app/Contents/app")
+                else -> File(appImage.get().asFile, "app")
+            }.listFiles { file: File -> file.extension.equals("jar", true) }
                 .orEmpty()
             val unjarred = entries.filterNot { entry ->
                 jars.any { jar -> ZipFile(jar).use { it.getEntry(entry) != null } }
