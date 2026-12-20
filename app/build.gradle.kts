@@ -84,8 +84,8 @@ android {
     applicationId = "com.ariya.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 22
-        versionName = "2.0.0"
+        versionCode = 24
+        versionName = "2.0.2"
 
         manifestPlaceholders["appName"] = "@string/app_name"
 
@@ -289,15 +289,12 @@ android {
 
     androidResources {
         generateLocaleConfig = true
+        localeFilters += "en"
     }
 
     packaging {
         jniLibs {
             useLegacyPackaging = false
-            keepDebugSymbols += listOf(
-                "**/libandroidx.graphics.path.so",
-                "**/libdatastore_shared_counter.so"
-            )
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

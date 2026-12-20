@@ -1,8 +1,10 @@
-﻿/*
- * Ariya (2026) | by Vicky
+/*
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.utils
 
 import android.content.Context
@@ -158,6 +160,3 @@ object DiscordImageResolver {
         }
     }
 }
-
-
-

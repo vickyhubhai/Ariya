@@ -1,8 +1,10 @@
 /*
- * Ariya (2026) | by Vicky
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.discord
 
 import android.content.Context
@@ -79,31 +81,9 @@ object DiscordOAuthRepository {
     val redirectUri: String
         get() = "${BuildConfig.DISCORD_REDIRECT_SCHEME}:/authorize/callback"
 
-    fun createAuthorizationSession(): DiscordAuthorizationSession =
-        buildAuthorizationSession(
-            state = randomUrlSafeString(byteCount = 32),
-            verifier = randomUrlSafeString(byteCount = 64),
-        )
-
-    fun restoreOrCreateAuthorizationSession(
-        state: String?,
-        codeVerifier: String?,
-    ): DiscordAuthorizationSession =
-        if (!state.isNullOrBlank() && !codeVerifier.isNullOrBlank()) {
-            buildAuthorizationSession(state = state, verifier = codeVerifier)
-        } else {
-            createAuthorizationSession()
-        }
-
-    fun isTokenExpired(
-        expiresAtMillis: Long,
-        nowMillis: Long = System.currentTimeMillis(),
-    ): Boolean = expiresAtMillis > 0L && nowMillis >= expiresAtMillis
-
-    private fun buildAuthorizationSession(
-        state: String,
-        verifier: String,
-    ): DiscordAuthorizationSession {
+    fun createAuthorizationSession(): DiscordAuthorizationSession {
+        val state = randomUrlSafeString(byteCount = 32)
+        val verifier = randomUrlSafeString(byteCount = 64)
         val challenge = sha256Base64Url(verifier)
         val scopes =
             listOf(
@@ -385,21 +365,16 @@ object DiscordOAuthRepository {
     }
 
     private fun HttpURLConnection.readResponse(): String {
-        return try {
-            val status = responseCode
-            val stream = if (status in 200..299) inputStream else errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        val status = responseCode
+        val stream = if (status in 200..299) inputStream else errorStream
+        val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        disconnect()
 
-            if (status !in 200..299) {
-                val safeSummary = body.replace(Regex("\\s+"), " ").trim().take(200)
-                val suffix = if (safeSummary.isNotEmpty()) ": $safeSummary" else ""
-                throw IOException("Discord OAuth request failed with HTTP $status$suffix")
-            }
-
-            body
-        } finally {
-            disconnect()
+        if (status !in 200..299) {
+            throw IOException("Discord OAuth request failed with HTTP $status: $body")
         }
+
+        return body
     }
 
     private fun randomUrlSafeString(byteCount: Int): String {
@@ -458,7 +433,3 @@ object DiscordOAuthRepository {
         val globalName: String? = null,
     )
 }
-
-
-
-

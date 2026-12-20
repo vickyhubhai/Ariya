@@ -18,7 +18,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission
         android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
@@ -36,10 +35,6 @@
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.youtube" />
         <package android:name="com.google.android.projection.gearhead" />
-        <package android:name="com.discord" />
-        <package android:name="com.discord.canary" />
-        <package android:name="com.discord.ptb" />
-        <package android:name="com.discord.debug" />
     </queries>
     <application
         android:name="moe.rukamori.archivetune.App"
@@ -510,11 +505,6 @@
                 <data android:scheme="${discordRedirectScheme}" />
             </intent-filter>
         </activity>
-
-        <service
-            android:name="moe.rukamori.archivetune.musicrecognition.AudioPlaybackCaptureService"
-            android:exported="false"
-            android:foregroundServiceType="mediaProjection" />
 
         <activity-alias
             android:name="com.ariya.music.MainActivity"

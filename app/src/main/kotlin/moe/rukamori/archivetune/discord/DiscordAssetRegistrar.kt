@@ -1,8 +1,10 @@
 /*
- * Ariya (2026) | by Vicky
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.discord
 
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +33,6 @@ object DiscordAssetRegistrar {
     suspend fun resolveImage(
         accessToken: String,
         imageUrl: String?,
-        applicationId: Long = BuildConfig.DISCORD_APPLICATION_ID_LONG,
     ): String? =
         withContext(Dispatchers.IO) {
             if (imageUrl == null) return@withContext null
@@ -47,7 +48,7 @@ object DiscordAssetRegistrar {
 
                 is ImageType.ExternalUrl -> {
                     cache[imageUrl]?.let { return@withContext "mp:$it" }
-                    val registered = registerExternal(accessToken, imageUrl, applicationId) ?: return@withContext null
+                    val registered = registerExternal(accessToken, imageUrl) ?: return@withContext null
                     cache[imageUrl] = registered
                     return@withContext "mp:$registered"
                 }
@@ -62,7 +63,6 @@ object DiscordAssetRegistrar {
         accessToken: String,
         largeImage: String?,
         smallImage: String?,
-        applicationId: Long = BuildConfig.DISCORD_APPLICATION_ID_LONG,
     ): Pair<String?, String?> =
         withContext(Dispatchers.IO) {
             mutex.withLock {
@@ -83,7 +83,7 @@ object DiscordAssetRegistrar {
                 if (urlsToRegister.isNotEmpty()) {
                     val urls = urlsToRegister.map { it.second }
                     try {
-                        val results = registerExternalBatch(accessToken, urls, applicationId)
+                        val results = registerExternalBatch(accessToken, urls)
                         for (i in results.indices) {
                             val key = urlsToRegister[i].first
                             val registeredPath = results[i]
@@ -196,7 +196,6 @@ object DiscordAssetRegistrar {
     private fun registerExternal(
         accessToken: String,
         imageUrl: String,
-        applicationId: Long = BuildConfig.DISCORD_APPLICATION_ID_LONG,
     ): String? {
         val json =
             JSONObject().apply {
@@ -206,34 +205,28 @@ object DiscordAssetRegistrar {
         val request =
             Request
                 .Builder()
-                .url("$API_BASE/applications/$applicationId/external-assets")
+                .url("$API_BASE/applications/${BuildConfig.DISCORD_APPLICATION_ID}/external-assets")
                 .addHeader("Authorization", "Bearer $accessToken")
                 .post(body)
                 .build()
 
-        return client.newCall(request).execute().use { response ->
-            val responseBody = response.body.string()
+        val response = client.newCall(request).execute()
+        val responseBody = response.body?.string() ?: return null
 
-            if (!response.isSuccessful) {
-                Timber.tag(TAG).w("external-assets API error %d", response.code)
-                return@use null
-            }
-
-            val arr = JSONArray(responseBody)
-            if (arr.length() == 0) return@use null
-            val obj = arr.getJSONObject(0)
-            if (obj.isNull("external_asset_path")) {
-                null
-            } else {
-                obj.optString("external_asset_path").takeIf { it.isNotBlank() }
-            }
+        if (!response.isSuccessful) {
+            Timber.tag(TAG).w("external-assets API error %d: %s", response.code, responseBody)
+            return null
         }
+
+        val arr = JSONArray(responseBody)
+        if (arr.length() == 0) return null
+        val obj = arr.getJSONObject(0)
+        return obj.optString("external_asset_path", null)
     }
 
     private suspend fun registerExternalBatch(
         accessToken: String,
         urls: List<String>,
-        applicationId: Long,
     ): List<String?> =
         withContext(Dispatchers.IO) {
             if (urls.isEmpty()) return@withContext emptyList()
@@ -246,29 +239,23 @@ object DiscordAssetRegistrar {
             val request =
                 Request
                     .Builder()
-                    .url("$API_BASE/applications/$applicationId/external-assets")
+                    .url("$API_BASE/applications/${BuildConfig.DISCORD_APPLICATION_ID}/external-assets")
                     .addHeader("Authorization", "Bearer $accessToken")
                     .post(body)
                     .build()
 
             try {
-                client.newCall(request).execute().use { response ->
-                    val responseBody = response.body.string()
+                val response = client.newCall(request).execute()
+                val responseBody = response.body?.string() ?: return@withContext urls.map { null }
 
-                    if (!response.isSuccessful) {
-                        Timber.tag(TAG).w("external-assets API error %d", response.code)
-                        return@withContext urls.map { null }
-                    }
+                if (!response.isSuccessful) {
+                    Timber.tag(TAG).w("external-assets API error %d: %s", response.code, responseBody)
+                    return@withContext urls.map { null }
+                }
 
-                    val arr = JSONArray(responseBody)
-                    (0 until arr.length()).map { i ->
-                        val obj = arr.getJSONObject(i)
-                        if (obj.isNull("external_asset_path")) {
-                            null
-                        } else {
-                            obj.optString("external_asset_path").takeIf { it.isNotBlank() }
-                        }
-                    }
+                val arr = JSONArray(responseBody)
+                return@withContext (0 until arr.length()).map { i ->
+                    arr.getJSONObject(i).optString("external_asset_path", null)
                 }
             } catch (e: Exception) {
                 Timber.tag(TAG).w(e, "external-assets API call failed")
@@ -276,7 +263,3 @@ object DiscordAssetRegistrar {
             }
         }
 }
-
-
-
-

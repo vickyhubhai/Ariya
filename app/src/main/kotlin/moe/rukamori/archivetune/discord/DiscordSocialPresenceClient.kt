@@ -1,11 +1,12 @@
-﻿/*
- * Ariya (2026) | by Vicky
+/*
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.discord
 
-import android.content.Context
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,7 +19,6 @@ object DiscordSocialPresenceClient {
     private const val MAX_SEND_ATTEMPTS = 2
 
     private val mutex = Mutex()
-    private val routeMutex = Mutex()
     private val callbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile private var gateway: GatewayClient? = null
@@ -27,13 +27,8 @@ object DiscordSocialPresenceClient {
 
     @Volatile private var transportInvalidatedListener: ((String) -> Unit)? = null
 
-    @Volatile private var heartbeatJob: Job? = null
-    @Volatile private var lastActivity: DiscordPresenceActivity? = null
-    @Volatile private var lastContext: Context? = null
-    @Volatile private var lastToken: String = ""
-
     val isStarted: Boolean
-        get() = isConnectionUsable() || DiscordIpcPresenceClient.isConnected
+        get() = isConnectionUsable()
 
     private fun isConnectionUsable(): Boolean {
         val currentGateway = gateway
@@ -48,251 +43,95 @@ object DiscordSocialPresenceClient {
     }
 
     suspend fun updatePresence(
-        context: Context? = null,
         accessToken: String,
         activity: DiscordPresenceActivity,
-        refreshMode: String = DiscordRpcRefreshMode.EVENT_DRIVEN.key,
-        updateIntervalSeconds: Int = DiscordRpcEngine.MIN_UPDATE_INTERVAL_SECONDS,
-        force: Boolean = false,
-    ): Result<Unit> {
-        val result = performSend(context, accessToken.trim(), activity)
-        if (result.isSuccess) {
-            configureHeartbeat(
-                context = context,
-                token = accessToken.trim(),
-                activity = activity,
-                refreshMode = refreshMode,
-                updateIntervalSeconds = updateIntervalSeconds,
-            )
-        }
-        return result
-    }
-
-    private suspend fun performSend(
-        context: Context?,
-        token: String,
-        activity: DiscordPresenceActivity,
     ): Result<Unit> =
-        routeMutex.withLock {
-            withContext(Dispatchers.IO) {
-                var gatewayError: Throwable? = null
-                if (token.isNotBlank()) {
-                    val gatewayResult = updateGateway(token, activity)
-                    if (gatewayResult.isSuccess) {
-                        if (DiscordIpcPresenceClient.isConnected) {
-                            runCatching { DiscordIpcPresenceClient.close() }
-                            DiscordRpcStatus.connected(DiscordTransportKind.GATEWAY)
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val token = accessToken.trim()
+                if (token.isBlank()) {
+                    return@withLock Result.failure(IllegalArgumentException("Discord access token is missing"))
+                }
+
+                val presenceJson = buildPresencePayload(token, activity)
+                var lastError: Throwable? = null
+
+                repeat(MAX_SEND_ATTEMPTS) { attempt ->
+                    val connectResult = ensureConnected(token, force = attempt > 0)
+                    if (connectResult.isFailure) return@withLock connectResult
+
+                    val currentGateway = gateway
+                    val sent =
+                        if (currentGateway != null && currentGateway.isReady()) {
+                            currentGateway.sendPresenceUpdate(presenceJson)
+                        } else {
+                            false
                         }
-                        return@withContext gatewayResult
+
+                    if (sent) {
+                        if (attempt > 0) {
+                            Timber.tag(TAG).i("updatePresence: sent after reconnect attempt=%d", attempt)
+                        }
+                        return@withLock Result.success(Unit)
                     }
-                    gatewayError = gatewayResult.exceptionOrNull()
-                    mutex.withLock { tearDownLocked("gateway_failed_fallback") }
+
+                    lastError = Exception("Failed to send presence update (attempt=$attempt)")
+                    Timber.tag(TAG).w("updatePresence: send failed, reconnecting attempt=%d", attempt)
+                    tearDownLocked("presence_send_failed_$attempt")
                 }
 
-                val appContext = context?.applicationContext ?: context
-                if (appContext != null) {
-                    val ipcResult =
-                        runCatching {
-                            DiscordIpcPresenceClient.updatePresence(
-                                context = appContext,
-                                applicationId = activity.applicationId,
-                                activity = activity,
-                            )
-                        }.getOrElse { Result.failure(it) }
-                    if (ipcResult.isSuccess) {
-                        mutex.withLock { tearDownLocked("ipc_active") }
-                        return@withContext ipcResult
-                    }
-                    val ipcError = ipcResult.exceptionOrNull()
-                    Timber.tag(TAG).w(
-                        "Discord presence failed via gateway=%s and IPC=%s",
-                        gatewayError?.message,
-                        ipcError?.message,
-                    )
-                    return@withContext Result.failure(
-                        ipcError ?: gatewayError ?: Exception("Unable to connect to Discord"),
-                    )
-                }
-
-                Result.failure(
-                    gatewayError
-                        ?: IllegalArgumentException("Discord access token is missing and IPC context unavailable"),
-                )
+                Result.failure(lastError ?: Exception("Failed to send presence update"))
             }
         }
-
-    private suspend fun updateGateway(
-        token: String,
-        activity: DiscordPresenceActivity,
-    ): Result<Unit> =
-        mutex.withLock {
-            if (!isConnectionUsable()) {
-                DiscordRpcStatus.connecting(DiscordTransportKind.GATEWAY)
-            }
-
-            val presenceJson = buildPresencePayload(token, activity)
-            var lastError: Throwable? = null
-
-            repeat(MAX_SEND_ATTEMPTS) { attempt ->
-                val connectResult = ensureConnected(token, force = attempt > 0)
-                if (connectResult.isFailure) {
-                    DiscordRpcStatus.error(
-                        DiscordTransportKind.GATEWAY,
-                        connectResult.exceptionOrNull()?.message,
-                    )
-                    return@withLock connectResult
-                }
-
-                val currentGateway = gateway
-                val sent =
-                    if (currentGateway != null && currentGateway.isReady()) {
-                        currentGateway.sendPresenceUpdate(presenceJson)
-                    } else {
-                        false
-                    }
-
-                if (sent) {
-                    DiscordRpcStatus.connected(DiscordTransportKind.GATEWAY)
-                    if (attempt > 0) {
-                        Timber.tag(TAG).i("updatePresence: sent after reconnect attempt=%d", attempt)
-                    }
-                    return@withLock Result.success(Unit)
-                }
-
-                lastError = Exception("Failed to send presence update (attempt=$attempt)")
-                Timber.tag(TAG).w("updatePresence: send failed, reconnecting attempt=%d", attempt)
-                tearDownLocked("presence_send_failed_$attempt")
-            }
-
-            DiscordRpcStatus.error(
-                DiscordTransportKind.GATEWAY,
-                lastError?.message,
-            )
-            Result.failure(lastError ?: Exception("Failed to send presence update"))
-        }
-
-    private fun configureHeartbeat(
-        context: Context?,
-        token: String,
-        activity: DiscordPresenceActivity,
-        refreshMode: String,
-        updateIntervalSeconds: Int,
-    ) {
-        heartbeatJob?.cancel()
-        heartbeatJob = null
-        lastActivity = activity
-        lastContext = context?.applicationContext ?: context
-        lastToken = token
-        if (DiscordRpcRefreshMode.fromKey(refreshMode) != DiscordRpcRefreshMode.INTERVAL) return
-        val intervalMs = DiscordRpcEngine.resolveUpdateIntervalSeconds(updateIntervalSeconds.toString()) * 1000L
-        heartbeatJob =
-            callbackScope.launch {
-                while (isActive) {
-                    delay(intervalMs)
-                    val currentActivity = lastActivity ?: break
-                    if (lastActivity !== currentActivity) continue
-                    val result =
-                        performSend(
-                            context = lastContext,
-                            token = lastToken,
-                            activity = currentActivity,
-                        )
-                    if (result.isFailure) {
-                        Timber.tag(TAG).w(
-                            result.exceptionOrNull(),
-                            "periodic presence refresh failed; will retry next interval",
-                        )
-                    }
-                }
-            }
-    }
-
-    private fun cancelHeartbeat() {
-        heartbeatJob?.cancel()
-        heartbeatJob = null
-        lastActivity = null
-        lastContext = null
-    }
 
     suspend fun clearPresence(accessToken: String? = null): Result<Unit> =
-        routeMutex.withLock {
-            cancelHeartbeat()
-            withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
                 val token = accessToken?.trim().orEmpty()
-                val gatewayToken = token.ifBlank { activeToken.orEmpty() }
-                val gatewayResult =
-                    if (gateway != null || gatewayToken.isNotBlank()) {
-                        clearGateway(gatewayToken)
-                    } else {
-                        Result.success(Unit)
-                    }
-                val ipcResult =
-                    runCatching { DiscordIpcPresenceClient.clearPresence() }
-                        .getOrElse { Result.failure(it) }
-                if (gatewayResult.isSuccess || ipcResult.isSuccess) {
-                    DiscordRpcStatus.disconnected()
-                    Result.success(Unit)
-                } else {
-                    Result.failure(
-                        gatewayResult.exceptionOrNull()
-                            ?: ipcResult.exceptionOrNull()
-                            ?: Exception("Failed to clear presence"),
-                    )
-                }
-            }
-        }
-
-    private suspend fun clearGateway(token: String): Result<Unit> =
-        mutex.withLock {
-            val empty =
-                JSONObject().apply {
-                    put("activities", JSONArray())
-                    put("afk", false)
-                    put("since", JSONObject.NULL)
-                    put("status", "online")
-                }
-
-            if (token.isBlank()) {
-                tearDownLocked("clear_without_token")
-                return@withLock Result.success(Unit)
-            }
-
-            var lastError: Throwable? = null
-            repeat(MAX_SEND_ATTEMPTS) { attempt ->
-                val currentGateway = gateway
-                if (currentGateway == null || !currentGateway.isReady()) {
-                    val connectResult =
-                        ensureConnected(token, force = currentGateway != null || attempt > 0)
-                    if (connectResult.isFailure) return@withLock connectResult
-                }
-
-                val activeGateway = gateway
-                val sent =
-                    if (activeGateway != null && activeGateway.isReady()) {
-                        activeGateway.sendPresenceUpdate(empty)
-                    } else {
-                        false
+                val empty =
+                    JSONObject().apply {
+                        put("activities", JSONArray())
+                        put("afk", false)
+                        put("since", JSONObject.NULL)
+                        put("status", "online")
                     }
 
-                if (sent) return@withLock Result.success(Unit)
+                var lastError: Throwable? = null
+                repeat(MAX_SEND_ATTEMPTS) { attempt ->
+                    val currentGateway = gateway
+                    if (currentGateway == null || !currentGateway.isReady()) {
+                        if (token.isBlank()) {
+                            return@withLock Result.failure(Exception("Not connected"))
+                        }
+                        val connectResult = ensureConnected(token, force = currentGateway != null || attempt > 0)
+                        if (connectResult.isFailure) return@withLock connectResult
+                    }
 
-                lastError = Exception("Failed to clear presence (attempt=$attempt)")
-                Timber.tag(TAG).w("clearPresence: send failed, reconnecting attempt=%d", attempt)
-                tearDownLocked("clear_send_failed_$attempt")
-                if (token.isBlank()) return@withLock Result.failure(lastError!!)
+                    val activeGateway = gateway
+                    val sent =
+                        if (activeGateway != null && activeGateway.isReady()) {
+                            activeGateway.sendPresenceUpdate(empty)
+                        } else {
+                            false
+                        }
+
+                    if (sent) return@withLock Result.success(Unit)
+
+                    lastError = Exception("Failed to clear presence (attempt=$attempt)")
+                    Timber.tag(TAG).w("clearPresence: send failed, reconnecting attempt=%d", attempt)
+                    tearDownLocked("clear_send_failed_$attempt")
+                    if (token.isBlank()) return@withLock Result.failure(lastError!!)
+                }
+
+                Result.failure(lastError ?: Exception("Failed to clear presence"))
             }
-
-            Result.failure(lastError ?: Exception("Failed to clear presence"))
         }
 
     suspend fun close(): Result<Unit> =
-        routeMutex.withLock {
-            cancelHeartbeat()
-            withContext(Dispatchers.IO) {
-                mutex.withLock { tearDownLocked("close") }
-                runCatching { DiscordIpcPresenceClient.close() }
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                tearDownLocked("close")
                 DiscordAssetRegistrar.clearCache()
-                DiscordRpcStatus.disconnected()
                 Result.success(Unit)
             }
         }
@@ -374,7 +213,6 @@ object DiscordSocialPresenceClient {
                 }
             }
             if (invalidated) {
-                DiscordRpcStatus.disconnected()
                 notifyTransportInvalidated(reason)
             }
         }
@@ -419,12 +257,11 @@ object DiscordSocialPresenceClient {
                 accessToken = token,
                 largeImage = activity.assets.largeImage,
                 smallImage = activity.assets.smallImage,
-                applicationId = activity.applicationId,
             )
 
         val activityJson = JSONObject()
 
-        activityJson.put("name", activity.name ?: "Ariya")
+        activityJson.put("name", activity.name ?: "ArchiveTune")
         activityJson.put("type", activity.type.nativeValue)
 
         activity.details?.let { activityJson.put("details", it) }

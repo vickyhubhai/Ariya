@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing GitHub release tag to build and upload assets to (e.g. v2.0.0)
+        description: Existing GitHub release tag to build and upload assets to (e.g. v2.0.2)
         required: false
-        default: v2.0.0
+        default: v2.0.2
         type: string
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="${{ inputs.tag || 'v2.0.0' }}"
+            tag="${{ inputs.tag || 'v2.0.2' }}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -119,7 +119,7 @@ jobs:
             test "$digest" = "$EXPECTED_SIGNER_SHA256" || { echo "::error::Unexpected signer for $apk: $digest"; exit 1; }
             "$BT/aapt" dump badging "$apk" | sed -n '1p' > "$RUNNER_TEMP/badging.txt"
             grep -F "package: name='com.ariya.music'" "$RUNNER_TEMP/badging.txt" > /dev/null
-            grep -F "versionCode='22'" "$RUNNER_TEMP/badging.txt" > /dev/null
+            grep -F "versionCode='24'" "$RUNNER_TEMP/badging.txt" > /dev/null
             grep -F "versionName='${VERSION}'" "$RUNNER_TEMP/badging.txt" > /dev/null
             echo "verified APK: $apk"
           done
@@ -181,7 +181,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="${{ inputs.tag || 'v2.0.0' }}"
+            tag="${{ inputs.tag || 'v2.0.2' }}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -240,7 +240,7 @@ jobs:
           test "$digest" = "$EXPECTED_SIGNER_SHA256"
           "$BT/aapt" dump badging "$apk" | sed -n '1p' > "$RUNNER_TEMP/badging.txt"
           grep -F "package: name='com.ariya.music'" "$RUNNER_TEMP/badging.txt" > /dev/null
-          grep -F "versionCode='22'" "$RUNNER_TEMP/badging.txt" > /dev/null
+          grep -F "versionCode='24'" "$RUNNER_TEMP/badging.txt" > /dev/null
           grep -F "versionName='${VERSION}'" "$RUNNER_TEMP/badging.txt" > /dev/null
 
           "$JAVA_HOME/bin/jarsigner" -verify "$aab" > "$RUNNER_TEMP/jarsigner.txt" 2>&1
@@ -318,7 +318,7 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             tag="$GITHUB_REF_NAME"
           else
-            tag="${{ inputs.tag || 'v2.0.0' }}"
+            tag="${{ inputs.tag || 'v2.0.2' }}"
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 

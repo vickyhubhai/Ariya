@@ -112,23 +112,18 @@
     private void readObject(java.io.ObjectInputStream);
 }
 
-## Media3 Protection Rules
-# Protect Guava from conflicts with system versions
--keep class com.google.common.** { *; }
--keep class com.google.common.util.concurrent.** { *; }
--keep class com.google.common.collect.** { *; }
+## Media3 & Guava Protection Rules
+# Media3 and Guava ship their own consumer ProGuard rules.
+# Blanket -keep rules bloat DEX size significantly by preventing R8 shrinking.
 -dontwarn com.google.common.**
-
-# Protect Media3 from obfuscation
--keep class androidx.media3.** { *; }
--keep interface androidx.media3.** { *; }
 -dontwarn androidx.media3.**
 
 ## JAudioTagger - suppress missing AWT/ImageIO classes (not available on Android)
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
 -dontwarn javax.swing.**
--keep class org.jaudiotagger.** { *; }
+-keepclassmembers class org.jaudiotagger.audio.** { *; }
+-keepclassmembers class org.jaudiotagger.tag.** { *; }
 
 ## Jetpack Glance
 # Keep ActionCallback implementations and their no-arg constructors
@@ -142,8 +137,7 @@
 -keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
 
-# internal Ktor HTTP Client
--keep class io.ktor.** { *; }
+# Ktor ships its own consumer ProGuard rules; only keep app-specific models
 -dontwarn io.ktor.**
 -keep class moe.rukamori.archivetune.moriextractor.BackendExtractorResponse { *; }
 

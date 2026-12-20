@@ -1,8 +1,10 @@
-﻿/*
- * Ariya (2026) | by Vicky
+/*
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.discord
 
 import kotlinx.coroutines.*
@@ -364,9 +366,9 @@ class GatewayClient {
         d.put("token", token)
         val properties = JSONObject()
         properties.put("os", "Android")
-        properties.put("browser", "Ariya")
+        properties.put("browser", "ArchiveTune")
         properties.put("device", "Android")
-        properties.put("browser_user_agent", "Ariya")
+        properties.put("browser_user_agent", "ArchiveTune")
         properties.put("browser_version", "1.0")
         properties.put("client_version", "1.0")
         properties.put("client_build_number", 1)
@@ -497,7 +499,3 @@ class GatewayClient {
         onDebug?.invoke(msg)
     }
 }
-
-
-
-

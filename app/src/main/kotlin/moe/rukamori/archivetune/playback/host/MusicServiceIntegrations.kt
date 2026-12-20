@@ -13,13 +13,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import moe.rukamori.archivetune.constants.DiscordRpcAutoConnectOnLaunchKey
-import moe.rukamori.archivetune.constants.DiscordRpcAutoConnectOnMusicStartKey
 import moe.rukamori.archivetune.constants.DiscordTokenKey
 import moe.rukamori.archivetune.constants.EnableDiscordRPCKey
 import moe.rukamori.archivetune.constants.ListenBrainzEnabledKey
 import moe.rukamori.archivetune.constants.ListenBrainzTokenKey
-import moe.rukamori.archivetune.discord.DiscordIpcPresenceClient
 import moe.rukamori.archivetune.extensions.currentMetadata
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.discord.DiscordHoldController
@@ -130,32 +127,15 @@ internal fun MusicService.ensurePresenceManagerInternal(musicStart: Boolean = tr
         }
 
         val key: String = dataStore.get(DiscordTokenKey, "")
-        val localIpcAvailable =
-            DiscordIpcPresenceClient.isAvailable(this@ensurePresenceManagerInternal) ||
-                DiscordIpcPresenceClient.isConnected
-        if (key.isNullOrBlank() && !localIpcAvailable) {
+        if (key.isNullOrBlank()) {
             if (DiscordPresenceManager.isRunning()) {
-                Timber.tag("MusicService").d("No Discord OAuth session and no local IPC -> stopping presence manager")
+                Timber.tag("MusicService").d("No Discord OAuth session -> stopping presence manager")
                 try {
                     DiscordPresenceManager.stop()
                 } catch (_: Exception) {
                 }
                 lastPresenceToken = null
             }
-            return@launch
-        }
-
-        val shouldAutoConnect =
-            if (musicStart) {
-                dataStore.get(DiscordRpcAutoConnectOnMusicStartKey, true)
-            } else {
-                dataStore.get(DiscordRpcAutoConnectOnLaunchKey, true)
-            }
-        if (!shouldAutoConnect && !DiscordPresenceManager.isRunning()) {
-            Timber.tag("MusicService").d(
-                "Presence auto-connect skipped trigger=%s",
-                if (musicStart) "music_start" else "launch",
-            )
             return@launch
         }
 
@@ -222,4 +202,5 @@ internal suspend fun MusicService.handlePresenceAndListenBrainzInternal(
         }
     }
 }
+
 

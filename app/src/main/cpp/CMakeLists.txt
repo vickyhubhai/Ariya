@@ -13,7 +13,7 @@ add_library(yuma_analysis SHARED
 
 target_include_directories(yuma_analysis PRIVATE analyzer)
 target_compile_options(yuma_analysis PRIVATE -O3 -fvisibility=hidden)
-target_link_options(yuma_analysis PRIVATE "-Wl,-z,max-page-size=16384")
+target_link_options(yuma_analysis PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--strip-debug")
 find_library(log-lib log)
 target_link_libraries(yuma_analysis ${log-lib})
 
@@ -28,4 +28,4 @@ add_library(yumapass SHARED
 target_include_directories(yumapass PRIVATE pass dsd)
 target_compile_options(yumapass PRIVATE -O2 -Wall -fvisibility=hidden)
 target_link_libraries(yumapass log dl)
-target_link_options(yumapass PRIVATE "-Wl,-z,max-page-size=16384")
+target_link_options(yumapass PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--strip-debug")

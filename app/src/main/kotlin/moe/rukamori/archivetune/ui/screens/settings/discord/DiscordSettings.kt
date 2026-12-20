@@ -1,17 +1,19 @@
 /*
- * Ariya (2026) | by Vicky
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package moe.rukamori.archivetune.ui.screens.settings
 
-import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,71 +26,70 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
-import moe.rukamori.archivetune.ui.screens.settings.components.YumaSettingsScaffold
+import moe.rukamori.archivetune.ui.component.YumaAlertDialog
+import moe.rukamori.archivetune.ui.component.YumaCollapsingScaffold
+import moe.rukamori.archivetune.ui.component.YumaDropdownMenu
+import moe.rukamori.archivetune.ui.component.YumaDropdownMenuItem
+import moe.rukamori.archivetune.ui.component.rememberCollapseProgress
+import moe.rukamori.archivetune.ui.screens.settings.components.SettingsScreenBackground
 import moe.rukamori.archivetune.ui.screens.settings.components.playerAwareBottomInset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
+import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.ui.main.LocalPlayerConnection
 import com.ariya.music.R
 import moe.rukamori.archivetune.constants.*
+import moe.rukamori.archivetune.db.entities.Song
 import moe.rukamori.archivetune.discord.DiscordAuthCoordinator
-import moe.rukamori.archivetune.discord.DiscordAuthorizationSession
-import moe.rukamori.archivetune.discord.DiscordIpcPresenceClient
 import moe.rukamori.archivetune.discord.DiscordOAuthRepository
+import moe.rukamori.archivetune.ui.component.EditTextPreference
 import moe.rukamori.archivetune.playback.host.refreshDiscordNow
 import moe.rukamori.archivetune.ui.component.IconButton
+import moe.rukamori.archivetune.ui.component.ListPreference
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
 import moe.rukamori.archivetune.ui.component.PreferenceGroup
 import moe.rukamori.archivetune.ui.component.PreferenceGroupScope
 import moe.rukamori.archivetune.ui.component.SwitchPreference
-import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 import moe.rukamori.archivetune.ui.utils.backToMain
 import moe.rukamori.archivetune.utils.ArtworkStorage
+import moe.rukamori.archivetune.utils.discordAlbumMusicUrl
+import moe.rukamori.archivetune.utils.makeTimeString
+import moe.rukamori.archivetune.utils.rememberEnumPreference
 import moe.rukamori.archivetune.utils.rememberPreference
 import timber.log.Timber
+
+import moe.rukamori.archivetune.ui.settings.SettingsDimensions
 
 enum class ActivitySource { ARTIST, ALBUM, SONG, APP }
 
 private enum class DiscordAuthorizationUiMode { Idle, Waiting, Success, Failure }
 
-internal val DiscordLargeTextOptions = listOf("song", "artist", "album", "app", "custom", "dontshow")
-internal val DiscordImageTypeOptions = listOf("thumbnail", "artist", "appicon", "custom", "dontshow")
-
-private val DiscordBlurple = Color(0xFF5865F2)
-private val DiscordBlurpleSoft = Color(0xFF949CF7)
+private val DiscordImageOptions = listOf("thumbnail", "artist", "appicon", "custom")
+private val DiscordSmallImageOptions = listOf("thumbnail", "artist", "appicon", "custom", "dontshow")
+private val DiscordActivityStatusOptions = listOf("online", "dnd", "idle", "streaming")
+private val DiscordPlatformOptions = listOf("desktop", "xbox", "samsung", "ios", "android", "embedded", "ps4", "ps5")
+private val DiscordActivityTypeOptions = listOf("PLAYING", "STREAMING", "LISTENING", "WATCHING", "COMPETING")
+private val DiscordLargeTextOptions = listOf("song", "artist", "album", "app", "custom", "dontshow")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscordSettings(navController: NavController) {
-    val playerConnection = LocalPlayerConnection.current
-    val listState = rememberLazyListState()
-    val density = LocalDensity.current
-    val thresholdPx = remember(density) { with(density) { 48.dp.toPx() } }
-    val songState = playerConnection?.currentSong?.collectAsStateWithLifecycle(initialValue = null)
-    val playlistTitleState = playerConnection?.queueTitle?.collectAsStateWithLifecycle(initialValue = null)
-    val song = songState?.value
-    val playlistTitle = playlistTitleState?.value
-    val currentPositionMs = playerConnection?.player?.currentPosition ?: 0L
-    val isPlaying = playerConnection?.player?.isPlaying == true
+    val playerConnection = LocalPlayerConnection.current ?: return
+    val song by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val localIpcAvailable = remember(context) { DiscordIpcPresenceClient.isAvailable(context) }
 
     var discordToken by rememberPreference(DiscordTokenKey, "")
     var discordUsername by rememberPreference(DiscordUsernameKey, "")
@@ -98,29 +99,9 @@ fun DiscordSettings(navController: NavController) {
     var authorizedUsername by rememberSaveable { mutableStateOf("") }
     var authorizedName by rememberSaveable { mutableStateOf("") }
     var authorizedAvatarUrl by rememberSaveable { mutableStateOf("") }
-    var accountLookupError by rememberSaveable { mutableStateOf<String?>(null) }
-    var isAccountLoading by remember { mutableStateOf(false) }
-    var lookupRetryNonce by remember { mutableIntStateOf(0) }
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
-    var savedAuthState by rememberSaveable { mutableStateOf("") }
-    var savedAuthCodeVerifier by rememberSaveable { mutableStateOf("") }
     var authorizationSession by remember {
-        mutableStateOf(
-            DiscordOAuthRepository.restoreOrCreateAuthorizationSession(
-                state = savedAuthState,
-                codeVerifier = savedAuthCodeVerifier,
-            ).also { session ->
-                savedAuthState = session.state
-                savedAuthCodeVerifier = session.codeVerifier
-            },
-        )
-    }
-    val rotateAuthorizationSession: () -> DiscordAuthorizationSession = {
-        DiscordOAuthRepository.createAuthorizationSession().also { next ->
-            savedAuthState = next.state
-            savedAuthCodeVerifier = next.codeVerifier
-            authorizationSession = next
-        }
+        mutableStateOf(DiscordOAuthRepository.createAuthorizationSession())
     }
     var authorizationUiModeName by rememberSaveable {
         mutableStateOf(DiscordAuthorizationUiMode.Idle.name)
@@ -130,8 +111,7 @@ fun DiscordSettings(navController: NavController) {
 
     val authorizationUiMode =
         remember(authorizationUiModeName) {
-            DiscordAuthorizationUiMode.entries.firstOrNull { it.name == authorizationUiModeName }
-                ?: DiscordAuthorizationUiMode.Idle
+            DiscordAuthorizationUiMode.valueOf(authorizationUiModeName)
         }
 
     val discordTokenExpiresAt by rememberPreference(DiscordTokenExpiresAtKey, 0L)
@@ -144,15 +124,13 @@ fun DiscordSettings(navController: NavController) {
         }
     }
 
-    LaunchedEffect(discordToken, lookupRetryNonce) {
+    LaunchedEffect(discordToken) {
         val token = discordToken
         if (token.isBlank()) {
             authorizedToken = ""
             authorizedUsername = ""
             authorizedName = ""
             authorizedAvatarUrl = ""
-            accountLookupError = null
-            isAccountLoading = false
             return@LaunchedEffect
         }
 
@@ -160,21 +138,16 @@ fun DiscordSettings(navController: NavController) {
             authorizedToken = ""
         }
 
-        isAccountLoading = true
-        accountLookupError = null
-        try {
-            val activeToken = DiscordOAuthRepository.getValidAccessToken(context) ?: token
-            val account = DiscordOAuthRepository.fetchAccount(activeToken)
-            discordUsername = account.username
-            discordName = account.displayName
-            discordAvatarUrl = account.avatarUrl.orEmpty()
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (err: Exception) {
-            Timber.tag("DiscordSettings").w(err, "Discord account lookup failed")
-            accountLookupError = err.message ?: context.getString(R.string.discord_account_lookup_failed)
-        } finally {
-            isAccountLoading = false
+        if (token.isNotBlank()) {
+            runCatching {
+                DiscordOAuthRepository.fetchAccount(token)
+            }.onSuccess {
+                discordUsername = it.username
+                discordName = it.displayName
+                discordAvatarUrl = it.avatarUrl.orEmpty()
+            }.onFailure {
+                Timber.tag("DiscordSettings").w(it, "Discord account lookup failed")
+            }
         }
     }
 
@@ -185,10 +158,10 @@ fun DiscordSettings(navController: NavController) {
         )
 
     LaunchedEffect(discordToken, discordRPC) {
-        if (discordRPC && (discordToken.isNotBlank() || localIpcAvailable)) {
-            Timber.tag("DiscordSettings").d("Discord Rich Presence enabled, MusicService handles sync")
+        if (discordRPC && discordToken.isNotBlank()) {
+            Timber.tag("DiscordSettings").d("Discord Rich Presence enabled, MusicService will handle start")
         } else {
-            Timber.tag("DiscordSettings").d("Discord Rich Presence disabled or disconnected, MusicService handles stop")
+            Timber.tag("DiscordSettings").d("Discord Rich Presence disabled or not authorized, MusicService will handle stop")
         }
     }
 
@@ -199,7 +172,7 @@ fun DiscordSettings(navController: NavController) {
     val isLoggedIn = remember(activeDiscordToken) { activeDiscordToken.isNotBlank() }
     val isAccessTokenExpired =
         remember(isLoggedIn, discordTokenExpiresAt, currentTimeMillis) {
-            isLoggedIn && DiscordOAuthRepository.isTokenExpired(discordTokenExpiresAt, currentTimeMillis)
+            isLoggedIn && discordTokenExpiresAt > 0L && currentTimeMillis >= discordTokenExpiresAt
         }
     val accountDisplayName =
         remember(isLoggedIn, activeDiscordName, activeDiscordUsername, context) {
@@ -212,23 +185,20 @@ fun DiscordSettings(navController: NavController) {
         }
 
     val launchAuthorization: () -> Unit = {
-        val session = rotateAuthorizationSession()
+        val session = DiscordOAuthRepository.createAuthorizationSession()
+        authorizationSession = session
         authorizationMessage = null
         authorizationUiModeName = DiscordAuthorizationUiMode.Waiting.name
 
         runCatching {
-            val intent =
+            context.startActivity(
                 Intent(Intent.ACTION_VIEW, session.authorizationUri).apply {
                     addCategory(Intent.CATEGORY_BROWSABLE)
-                    if (context !is Activity) {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                }
-            context.startActivity(intent)
-        }.onFailure { err ->
-            Timber.tag("DiscordSettings").w(err, "Unable to launch Discord authorization")
+                },
+            )
+        }.onFailure {
             authorizationUiModeName = DiscordAuthorizationUiMode.Failure.name
-            authorizationMessage = err.message ?: context.getString(R.string.discord_authorization_failed)
+            authorizationMessage = it.message ?: context.getString(R.string.discord_authorization_failed)
         }
     }
 
@@ -259,18 +229,13 @@ fun DiscordSettings(navController: NavController) {
                     discordUsername = authorizedUsername
                     discordName = authorizedName
                     discordAvatarUrl = authorizedAvatarUrl
-                    accountLookupError = null
                     authorizationMessage = context.getString(R.string.discord_authorization_success)
                     authorizationUiModeName = DiscordAuthorizationUiMode.Success.name
-                    rotateAuthorizationSession()
-                    coroutineScope.launch {
-                        playerConnection?.service?.refreshDiscordNow()
-                    }
-                }.onFailure { err ->
-                    Timber.tag("DiscordSettings").w(err, "Discord authorization completion failed")
-                    authorizationMessage = err.message ?: context.getString(R.string.discord_authorization_failed)
+                    authorizationSession = DiscordOAuthRepository.createAuthorizationSession()
+                }.onFailure {
+                    authorizationMessage = it.message ?: context.getString(R.string.discord_authorization_failed)
                     authorizationUiModeName = DiscordAuthorizationUiMode.Failure.name
-                    rotateAuthorizationSession()
+                    authorizationSession = DiscordOAuthRepository.createAuthorizationSession()
                 }
         }
     }
@@ -279,7 +244,7 @@ fun DiscordSettings(navController: NavController) {
         if (authorizationUiMode == DiscordAuthorizationUiMode.Success ||
             authorizationUiMode == DiscordAuthorizationUiMode.Failure
         ) {
-            delay(3200)
+            delay(2600)
             if (authorizationUiModeName == authorizationUiMode.name) {
                 authorizationUiModeName = DiscordAuthorizationUiMode.Idle.name
                 authorizationMessage = null
@@ -290,157 +255,458 @@ fun DiscordSettings(navController: NavController) {
     BackHandler(enabled = authorizationUiMode == DiscordAuthorizationUiMode.Waiting) {
         authorizationUiModeName = DiscordAuthorizationUiMode.Idle.name
         authorizationMessage = null
-        rotateAuthorizationSession()
+        authorizationSession = DiscordOAuthRepository.createAuthorizationSession()
     }
 
-    val largeImageType by rememberPreference(key = DiscordLargeImageTypeKey, defaultValue = "thumbnail")
-    val smallImageType by rememberPreference(key = DiscordSmallImageTypeKey, defaultValue = "artist")
+    val (largeImageType, onLargeImageTypeChange) =
+        rememberPreference(
+            key = DiscordLargeImageTypeKey,
+            defaultValue = "thumbnail",
+        )
+    val (largeImageCustomUrl, onLargeImageCustomUrlChange) =
+        rememberPreference(
+            key = DiscordLargeImageCustomUrlKey,
+            defaultValue = "",
+        )
+    val (smallImageType, onSmallImageTypeChange) =
+        rememberPreference(
+            key = DiscordSmallImageTypeKey,
+            defaultValue = "artist",
+        )
+    val (smallImageCustomUrl, onSmallImageCustomUrlChange) =
+        rememberPreference(
+            key = DiscordSmallImageCustomUrlKey,
+            defaultValue = "",
+        )
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    val (activityStatusSelection, onActivityStatusSelectionChange) =
+        rememberPreference(
+            key = DiscordPresenceStatusKey,
+            defaultValue = "online",
+        )
+
+    val (platformSelection, onPlatformSelectionChange) =
+        rememberPreference(
+            key = DiscordActivityPlatformKey,
+            defaultValue = "android",
+        )
+
+    val (nameSource, onNameSourceChange) =
+        rememberEnumPreference(
+            key = DiscordActivityNameKey,
+            defaultValue = ActivitySource.APP,
+        )
+    val (detailsSource, onDetailsSourceChange) =
+        rememberEnumPreference(
+            key = DiscordActivityDetailsKey,
+            defaultValue = ActivitySource.SONG,
+        )
+    val (stateSource, onStateSourceChange) =
+        rememberEnumPreference(
+            key = DiscordActivityStateKey,
+            defaultValue = ActivitySource.ARTIST,
+        )
+
+    val (button1Label) =
+        rememberPreference(
+            key = DiscordActivityButton1LabelKey,
+            defaultValue = stringResource(R.string.discord_button_default_listen_youtube_music),
+        )
+    val (button1Enabled) =
+        rememberPreference(
+            key = DiscordActivityButton1EnabledKey,
+            defaultValue = true,
+        )
+    val (button2Label) =
+        rememberPreference(
+            key = DiscordActivityButton2LabelKey,
+            defaultValue = stringResource(R.string.discord_button_default_go_to_ariya),
+        )
+    val (button2Enabled) =
+        rememberPreference(
+            key = DiscordActivityButton2EnabledKey,
+            defaultValue = true,
+        )
+    val (button1UrlSource) =
+        rememberPreference(
+            key = DiscordActivityButton1UrlSourceKey,
+            defaultValue = "songurl",
+        )
+    val (button1CustomUrl) =
+        rememberPreference(
+            key = DiscordActivityButton1CustomUrlKey,
+            defaultValue = "",
+        )
+    val (button2UrlSource) =
+        rememberPreference(
+            key = DiscordActivityButton2UrlSourceKey,
+            defaultValue = "custom",
+        )
+    val (button2CustomUrl) =
+        rememberPreference(
+            key = DiscordActivityButton2CustomUrlKey,
+            defaultValue = "https://github.com/vickyhubhai/Ariya",
+        )
+
+    val (activityType, onActivityTypeChange) =
+        rememberPreference(
+            key = DiscordActivityTypeKey,
+            defaultValue = "LISTENING",
+        )
+    var showWhenPaused by rememberPreference(
+        key = DiscordShowWhenPausedKey,
+        defaultValue = false,
+    )
+
+    val (largeTextSource, onLargeTextSourceChange) =
+        rememberPreference(
+            key = DiscordLargeTextSourceKey,
+            defaultValue = "album",
+        )
+    val (largeTextCustom, onLargeTextCustomChange) =
+        rememberPreference(
+            key = DiscordLargeTextCustomKey,
+            defaultValue = "",
+        )
+
     LaunchedEffect(largeImageType, smallImageType) {
         ArtworkStorage.removeBySongId(context, song?.song?.id ?: return@LaunchedEffect)
     }
 
-    val hazeState = remember { HazeState() }
+    val listState = rememberLazyListState()
+    val collapseProgressState = rememberCollapseProgress(listState)
 
-    YumaSettingsScaffold(
-        title = { Text(stringResource(R.string.discord_integration)) },
-        onBackClick = navController::navigateUp,
-        onBackLongClick = navController::backToMain,
-        scrollable = false,
-        hazeState = hazeState,
-        scrollProgress = {
-            if (listState.firstVisibleItemIndex > 0) {
-                1f
-            } else {
-                (listState.firstVisibleItemScrollOffset / thresholdPx).coerceIn(0f, 1f)
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        actions = {
-            var threeDotMenuExpanded by remember { mutableStateOf(false) }
+    SettingsScreenBackground {
+        YumaCollapsingScaffold(
+            title = stringResource(R.string.discord_integration),
+            onBack = navController::navigateUp,
+            onBackLongClick = navController::backToMain,
+            progressProvider = { collapseProgressState.value },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            actions = {
+                var threeDotMenuExpanded by remember { mutableStateOf(false) }
 
-            IconButton(onClick = { threeDotMenuExpanded = true }) {
-                Icon(
-                    painter = painterResource(R.drawable.more_vert),
-                    contentDescription = null,
-                )
-            }
-
-            DropdownMenu(
-                expanded = threeDotMenuExpanded,
-                onDismissRequest = { threeDotMenuExpanded = false },
-            ) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.experiment_settings)) },
-                    onClick = {
-                        threeDotMenuExpanded = false
-                        navController.navigate("settings/discord/experimental")
-                    },
-                    leadingIcon = {
+                Box {
+                    IconButton(onClick = { threeDotMenuExpanded = true }, onLongClick = {}) {
                         Icon(
-                            painter = painterResource(R.drawable.experiment),
+                            painter = painterResource(R.drawable.more_vert),
                             contentDescription = null,
                         )
-                    },
-                )
-            }
-        },
-    ) { headerPadding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    top = headerPadding.calculateTopPadding() + 8.dp,
-                    bottom = SettingsDimensions.ScreenBottomPadding + playerAwareBottomInset(),
-                ),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-                item {
-                    PreferenceGroup(title = stringResource(R.string.account)) {
-                        DiscordAccountGroupCard(
-                            displayName = accountDisplayName,
-                            username = activeDiscordUsername,
-                            avatarUrl = activeDiscordAvatarUrl.takeIf { it.isNotBlank() },
-                            isLoggedIn = isLoggedIn,
-                            localIpcAvailable = localIpcAvailable,
-                            isAccountLoading = isAccountLoading,
-                            accountLookupError = accountLookupError,
-                            onRetryAccountLookup = { lookupRetryNonce++ },
-                            authorizationUiMode = authorizationUiMode,
-                            authorizationMessage = authorizationMessage,
-                            isAccessTokenExpired = isAccessTokenExpired,
-                            discordRpcEnabled = discordRPC,
-                            onDiscordRpcEnabledChange = onDiscordRPCChange,
-                            onReauthorize = launchAuthorization,
-                            onPrimaryAction = {
-                                if (isLoggedIn) {
-                                    showLogoutConfirm = true
-                                } else {
-                                    launchAuthorization()
-                                }
+                    }
+
+                    YumaDropdownMenu(
+                        expanded = threeDotMenuExpanded,
+                        onDismissRequest = { threeDotMenuExpanded = false },
+                    ) {
+                        YumaDropdownMenuItem(
+                            text = stringResource(R.string.experiment_settings),
+                            selected = false,
+                            onClick = {
+                                threeDotMenuExpanded = false
+                                navController.navigate("settings/discord/experimental")
                             },
-                            primaryActionEnabled = authorizationUiMode != DiscordAuthorizationUiMode.Waiting,
                         )
                     }
                 }
-
-                item {
-                    DiscordRpcCustomizationContent(
-                        song = song,
-                        positionMs = currentPositionMs,
-                        isPlaying = isPlaying,
-                        playlistTitle = playlistTitle.orEmpty(),
-                        canTestRpc = playerConnection != null,
-                        onTestRpc = { playerConnection?.service?.refreshDiscordNow() ?: false },
-                        onOpenExperimental = { navController.navigate("settings/discord/experimental") },
-                        snackbarHostState = snackbarHostState,
+            },
+        ) { innerPadding ->
+            LazyColumn(
+                state = listState,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(
+                            LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal),
+                        ),
+                contentPadding =
+                    PaddingValues(
+                        top = innerPadding.calculateTopPadding() + 16.dp,
+                        bottom = 32.dp + playerAwareBottomInset(),
+                    ),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+            item {
+                PreferenceGroup(title = stringResource(R.string.account)) {
+                    DiscordAccountGroupCard(
+                        displayName = accountDisplayName,
+                        username = activeDiscordUsername,
+                        avatarUrl = activeDiscordAvatarUrl.takeIf { it.isNotBlank() },
+                        isLoggedIn = isLoggedIn,
+                        authorizationUiMode = authorizationUiMode,
+                        authorizationMessage = authorizationMessage,
+                        isAccessTokenExpired = isAccessTokenExpired,
+                        discordRpcEnabled = discordRPC,
+                        onDiscordRpcEnabledChange = onDiscordRPCChange,
+                        onReauthorize = launchAuthorization,
+                        onPrimaryAction = {
+                            if (isLoggedIn) {
+                                showLogoutConfirm = true
+                            } else {
+                                launchAuthorization()
+                            }
+                        },
+                        primaryActionEnabled = authorizationUiMode != DiscordAuthorizationUiMode.Waiting,
                     )
                 }
             }
 
-            if (showLogoutConfirm) {
-                AlertDialog(
-                    onDismissRequest = { showLogoutConfirm = false },
-                    title = { Text(stringResource(R.string.logout_confirm_title)) },
-                    text = { Text(stringResource(R.string.logout_confirm_message)) },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                showLogoutConfirm = false
-                                coroutineScope.launch {
-                                    runCatching { DiscordOAuthRepository.clearSession(context) }
-                                    runCatching { DiscordPresenceManager.clearNow(context) }
-                                    DiscordPresenceManager.stop()
-                                    playerConnection?.service?.refreshDiscordNow()
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.discord_disconnected_notice),
+            item {
+                PreferenceGroup(title = stringResource(R.string.options)) {
+                    item {
+                        PreferenceEntry(
+                            title = { Text(stringResource(R.string.refresh)) },
+                            description = stringResource(R.string.description_refresh),
+                            icon = { Icon(painterResource(R.drawable.update), null) },
+                            isEnabled = discordRPC && isLoggedIn,
+                            trailingContent = {
+                                if (isRefreshing) {
+                                    CircularWavyProgressIndicator(
+                                        modifier = Modifier.size(28.dp),
                                     )
+                                } else {
+                                    FilledTonalButton(
+                                        enabled = discordRPC && isLoggedIn,
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                isRefreshing = true
+                                                val success =
+                                                    playerConnection.service.refreshDiscordNow()
+                                                isRefreshing = false
+                                                snackbarHostState.showSnackbar(
+                                                    message =
+                                                        if (success) {
+                                                            context.getString(R.string.discord_refresh_success)
+                                                        } else {
+                                                            context.getString(R.string.discord_refresh_failed)
+                                                        },
+                                                )
+                                            }
+                                        },
+                                    ) {
+                                        Text(stringResource(R.string.refresh))
+                                    }
                                 }
-                                authorizedToken = ""
-                                authorizedUsername = ""
-                                authorizedName = ""
-                                authorizedAvatarUrl = ""
-                                accountLookupError = null
-                                authorizationUiModeName = DiscordAuthorizationUiMode.Idle.name
-                                authorizationMessage = null
-                                rotateAuthorizationSession()
                             },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(R.string.logout_confirm_yes))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            onClick = { showLogoutConfirm = false },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(R.string.logout_confirm_no))
-                        }
-                    },
+                        )
+                    }
+                }
+            }
+
+            item {
+                PreferenceGroup(title = stringResource(R.string.discord_connection_settings)) {
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.activity_status)) },
+                            icon = { Icon(painterResource(R.drawable.status), null) },
+                            selectedValue = activityStatusSelection,
+                            values = DiscordActivityStatusOptions,
+                            valueText = { discordPresenceStatusLabel(it) },
+                            onValueSelected = onActivityStatusSelectionChange,
+                        )
+                    }
+
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.platform_status)) },
+                            icon = { Icon(painterResource(R.drawable.desktop_windows), null) },
+                            selectedValue = platformSelection,
+                            values = DiscordPlatformOptions,
+                            valueText = { discordPlatformLabel(it) },
+                            onValueSelected = onPlatformSelectionChange,
+                        )
+                    }
+                }
+            }
+
+            item {
+                PreferenceGroup(title = stringResource(R.string.discord_activity_content)) {
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.discord_activity_name)) },
+                            selectedValue = nameSource,
+                            values = ActivitySource.entries,
+                            onValueSelected = onNameSourceChange,
+                            valueText = { activitySourceLabel(it) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
+                        )
+                    }
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.discord_activity_details)) },
+                            selectedValue = detailsSource,
+                            values = ActivitySource.entries,
+                            onValueSelected = onDetailsSourceChange,
+                            valueText = { activitySourceLabel(it) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
+                        )
+                    }
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.discord_activity_state)) },
+                            selectedValue = stateSource,
+                            values = ActivitySource.entries,
+                            onValueSelected = onStateSourceChange,
+                            valueText = { activitySourceLabel(it) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
+                        )
+                    }
+
+                    item {
+                        SwitchPreference(
+                            title = { Text(stringResource(R.string.discord_show_when_paused)) },
+                            description = stringResource(R.string.discord_show_when_paused_desc),
+                            icon = { Icon(painterResource(R.drawable.ic_pause_white), null) },
+                            checked = showWhenPaused,
+                            onCheckedChange = { showWhenPaused = it },
+                        )
+                    }
+
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.discord_activity_type)) },
+                            icon = { Icon(painterResource(R.drawable.discord), null) },
+                            selectedValue = activityType,
+                            values = DiscordActivityTypeOptions,
+                            valueText = { discordActivityTypeLabel(it) },
+                            onValueSelected = onActivityTypeChange,
+                        )
+                    }
+                }
+            }
+
+            item {
+                PreferenceGroup(title = stringResource(R.string.discord_image_options)) {
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.large_image)) },
+                            icon = { Icon(painterResource(R.drawable.image), null) },
+                            selectedValue = largeImageType,
+                            values = DiscordImageOptions,
+                            valueText = { discordImageTypeLabel(it) },
+                            onValueSelected = onLargeImageTypeChange,
+                        )
+                    }
+
+                    item(visible = largeImageType == "custom") {
+                        EditTextPreference(
+                            title = { Text(stringResource(R.string.large_image_custom_url)) },
+                            icon = { Icon(painterResource(R.drawable.link), null) },
+                            value = largeImageCustomUrl,
+                            onValueChange = onLargeImageCustomUrlChange,
+                            isInputValid = { true },
+                        )
+                    }
+
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.large_text)) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
+                            selectedValue = largeTextSource,
+                            values = DiscordLargeTextOptions,
+                            valueText = { discordLargeTextSourceLabel(it) },
+                            onValueSelected = onLargeTextSourceChange,
+                        )
+                    }
+
+                    item(visible = largeTextSource == "custom") {
+                        EditTextPreference(
+                            title = { Text(stringResource(R.string.custom_large_text)) },
+                            icon = { Icon(painterResource(R.drawable.text_fields), null) },
+                            value = largeTextCustom,
+                            onValueChange = onLargeTextCustomChange,
+                            isInputValid = { true },
+                        )
+                    }
+
+                    item {
+                        ListPreference(
+                            title = { Text(stringResource(R.string.small_image)) },
+                            icon = { Icon(painterResource(R.drawable.image), null) },
+                            selectedValue = smallImageType,
+                            values = DiscordSmallImageOptions,
+                            valueText = { discordImageTypeLabel(it) },
+                            onValueSelected = onSmallImageTypeChange,
+                        )
+                    }
+
+                    item(visible = smallImageType == "custom") {
+                        EditTextPreference(
+                            title = { Text(stringResource(R.string.small_image_custom_url)) },
+                            icon = { Icon(painterResource(R.drawable.link), null) },
+                            value = smallImageCustomUrl,
+                            onValueChange = onSmallImageCustomUrlChange,
+                            isInputValid = { true },
+                        )
+                    }
+                }
+            }
+
+            item {
+                RichPresence(
+                    song = song,
+                    currentPlaybackTimeMillis = playerConnection.player.currentPosition,
+                    nameSource = nameSource,
+                    detailsSource = detailsSource,
+                    stateSource = stateSource,
+                    activityType = activityType,
+                    largeImageType = largeImageType,
+                    largeImageCustomUrl = largeImageCustomUrl,
+                    largeTextSource = largeTextSource,
+                    largeTextCustom = largeTextCustom,
+                    smallImageType = smallImageType,
+                    smallImageCustomUrl = smallImageCustomUrl,
+                    button1Label = button1Label,
+                    button1Enabled = button1Enabled,
+                    button1UrlSource = button1UrlSource,
+                    button1CustomUrl = button1CustomUrl,
+                    button2Label = button2Label,
+                    button2Enabled = button2Enabled,
+                    button2UrlSource = button2UrlSource,
+                    button2CustomUrl = button2CustomUrl,
+                    isPlaying = playerConnection.player.isPlaying,
+                    modifier = Modifier.padding(horizontal = SettingsDimensions.ScreenHorizontalPadding),
                 )
             }
         }
+
+        if (showLogoutConfirm) {
+            YumaAlertDialog(
+                onDismissRequest = { showLogoutConfirm = false },
+                title = { Text(stringResource(R.string.logout_confirm_title)) },
+                text = { Text(stringResource(R.string.logout_confirm_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                DiscordOAuthRepository.clearSession(context)
+                            }
+                            authorizedToken = ""
+                            authorizedUsername = ""
+                            authorizedName = ""
+                            authorizedAvatarUrl = ""
+                            authorizationUiModeName = DiscordAuthorizationUiMode.Idle.name
+                            authorizationMessage = null
+                            authorizationSession = DiscordOAuthRepository.createAuthorizationSession()
+                            showLogoutConfirm = false
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(stringResource(R.string.logout_confirm_yes))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showLogoutConfirm = false },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(stringResource(R.string.logout_confirm_no))
+                    }
+                },
+            )
+        }
+    }
+}
 }
 
 private fun PreferenceGroupScope.DiscordAccountGroupCard(
@@ -448,10 +714,6 @@ private fun PreferenceGroupScope.DiscordAccountGroupCard(
     username: String,
     avatarUrl: String?,
     isLoggedIn: Boolean,
-    localIpcAvailable: Boolean,
-    isAccountLoading: Boolean,
-    accountLookupError: String?,
-    onRetryAccountLookup: () -> Unit,
     authorizationUiMode: DiscordAuthorizationUiMode,
     authorizationMessage: String?,
     isAccessTokenExpired: Boolean,
@@ -463,7 +725,6 @@ private fun PreferenceGroupScope.DiscordAccountGroupCard(
 ) {
     item {
         val context = LocalContext.current
-        val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
         val avatarImageRequest =
             remember(context, avatarUrl) {
                 avatarUrl?.takeIf { it.isNotBlank() }?.let {
@@ -474,281 +735,111 @@ private fun PreferenceGroupScope.DiscordAccountGroupCard(
                         .build()
                 }
             }
-        val statusDotColor =
-            when {
-                isLoggedIn && !isAccessTokenExpired -> Color(0xFF23A55A)
-                isAccessTokenExpired || authorizationUiMode == DiscordAuthorizationUiMode.Waiting -> Color(0xFFF0B232)
-                authorizationUiMode == DiscordAuthorizationUiMode.Failure -> Color(0xFFF23F43)
-                localIpcAvailable -> Color(0xFF23A55A)
-                else -> MaterialTheme.colorScheme.outline
-            }
-        val statusBadgeText =
-            when {
-                isLoggedIn && isAccessTokenExpired -> stringResource(R.string.discord_status_expired_badge)
-                isLoggedIn -> stringResource(R.string.discord_status_connected_badge)
-                localIpcAvailable -> stringResource(R.string.discord_status_local_badge)
-                else -> stringResource(R.string.discord_status_offline_badge)
-            }
-        val badgeBgColor =
-            when {
-                isLoggedIn && isAccessTokenExpired -> MaterialTheme.colorScheme.errorContainer
-                isLoggedIn || localIpcAvailable -> Color(0xFF23A55A).copy(alpha = 0.16f)
-                else -> MaterialTheme.colorScheme.surfaceContainerHighest
-            }
-        val badgeContentColor =
-            when {
-                isLoggedIn && isAccessTokenExpired -> MaterialTheme.colorScheme.onErrorContainer
-                isLoggedIn || localIpcAvailable -> if (isDark) Color(0xFF6CE59A) else Color(0xFF147D3F)
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
-        val dotCutoutColor = MaterialTheme.colorScheme.surfaceContainerLow
 
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(modifier = Modifier.size(54.dp)) {
-                    if (avatarImageRequest != null) {
-                        AsyncImage(
-                            model = avatarImageRequest,
-                            contentDescription = displayName,
-                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                        )
-                    } else {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
-                                    .background(DiscordBlurple.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.discord),
-                                contentDescription = null,
-                                tint = if (isDark) DiscordBlurpleSoft else DiscordBlurple,
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                    }
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(15.dp)
-                                .align(Alignment.BottomEnd)
-                                .clip(CircleShape)
-                                .background(dotCutoutColor)
-                                .padding(2.dp),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
-                                    .background(statusDotColor),
-                        )
-                    }
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        PreferenceEntry(
+            title = { Text(displayName) },
+            description = if (username.isNotBlank()) "@$username" else null,
+            icon = {
+                if (avatarImageRequest != null) {
+                    AsyncImage(
+                        model = avatarImageRequest,
+                        contentDescription = displayName,
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
                     )
-                    if (username.isNotBlank()) {
-                        Text(
-                            text = "@$username",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Surface(
-                        color = badgeBgColor,
-                        shape = RoundedCornerShape(50),
-                    ) {
-                        Text(
-                            text = statusBadgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = badgeContentColor,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                        )
-                    }
-                }
-            }
-
-            val helperCopy =
-                when {
-                    isLoggedIn && !isAccessTokenExpired -> stringResource(R.string.discord_account_ready)
-                    isLoggedIn && isAccessTokenExpired -> stringResource(R.string.discord_reauthorize_required_description)
-                    localIpcAvailable -> stringResource(R.string.discord_local_ipc_available)
-                    else -> stringResource(R.string.discord_not_connected_hint)
-                }
-            Text(
-                text = helperCopy,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (isLoggedIn) {
-                    OutlinedButton(
-                        onClick = onPrimaryAction,
-                        enabled = primaryActionEnabled,
-                        modifier = Modifier.weight(1f),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.logout),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.discord_disconnect_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (isAccessTokenExpired) {
-                        Button(
-                            onClick = onReauthorize,
-                            enabled = primaryActionEnabled,
-                            modifier = Modifier.weight(1f),
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.discord_reauthorize_action),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
                 } else {
-                    Button(
-                        onClick = onPrimaryAction,
-                        enabled = primaryActionEnabled,
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = DiscordBlurple,
-                                contentColor = Color.White,
-                            ),
-                        modifier = Modifier.fillMaxWidth(),
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.login),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.discord_connect_action),
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    Icon(painterResource(R.drawable.discord), null)
                 }
-            }
-        }
+            },
+        )
     }
 
     item(
-        visible = authorizationUiMode != DiscordAuthorizationUiMode.Idle || isAccountLoading || accountLookupError != null,
+        visible =
+            authorizationUiMode != DiscordAuthorizationUiMode.Idle ||
+                (isLoggedIn && !isAccessTokenExpired),
     ) {
-        AnimatedVisibility(visible = true) {
-            when {
-                authorizationUiMode != DiscordAuthorizationUiMode.Idle -> {
-                    val sessionSummary =
-                        when (authorizationUiMode) {
-                            DiscordAuthorizationUiMode.Waiting -> stringResource(R.string.discord_waiting_for_authorization)
-                            DiscordAuthorizationUiMode.Success -> authorizationMessage ?: stringResource(R.string.discord_authorization_success)
-                            DiscordAuthorizationUiMode.Failure -> authorizationMessage ?: stringResource(R.string.discord_authorization_failed)
-                            DiscordAuthorizationUiMode.Idle -> ""
-                        }
-                    PreferenceEntry(
-                        title = { Text(sessionSummary) },
-                        icon = {
-                            if (authorizationUiMode == DiscordAuthorizationUiMode.Waiting) {
-                                CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
-                            } else {
-                                Icon(
-                                    painter =
-                                        painterResource(
-                                            when (authorizationUiMode) {
-                                                DiscordAuthorizationUiMode.Success -> R.drawable.check
-                                                DiscordAuthorizationUiMode.Failure -> R.drawable.close
-                                                DiscordAuthorizationUiMode.Idle,
-                                                DiscordAuthorizationUiMode.Waiting,
-                                                -> R.drawable.discord
-                                            },
-                                        ),
-                                    contentDescription = null,
-                                )
-                            }
-                        },
-                    )
+        val sessionSummary =
+            when (authorizationUiMode) {
+                DiscordAuthorizationUiMode.Waiting -> {
+                    stringResource(R.string.discord_waiting_for_authorization)
                 }
 
-                isAccountLoading -> {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.discord_account_checking)) },
-                        icon = { CircularWavyProgressIndicator(modifier = Modifier.size(24.dp)) },
-                    )
+                DiscordAuthorizationUiMode.Success -> {
+                    authorizationMessage ?: stringResource(R.string.discord_authorization_success)
                 }
 
-                accountLookupError != null -> {
-                    PreferenceEntry(
-                        title = { Text(stringResource(R.string.discord_account_lookup_failed)) },
-                        description = accountLookupError,
-                        icon = { Icon(painterResource(R.drawable.error), null) },
-                        trailingContent = {
-                            TextButton(
-                                onClick = onRetryAccountLookup,
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(stringResource(R.string.retry))
-                            }
-                        },
-                    )
+                DiscordAuthorizationUiMode.Failure -> {
+                    authorizationMessage ?: stringResource(R.string.discord_authorization_failed)
+                }
+
+                DiscordAuthorizationUiMode.Idle -> {
+                    if (isLoggedIn) {
+                        stringResource(R.string.discord_account_ready)
+                    } else {
+                        stringResource(R.string.discord_login_description)
+                    }
                 }
             }
-        }
+
+        PreferenceEntry(
+            title = { Text(sessionSummary) },
+            icon = {
+                if (authorizationUiMode == DiscordAuthorizationUiMode.Waiting) {
+                    CircularWavyProgressIndicator(modifier = Modifier.size(SettingsDimensions.RowIconInnerSize))
+                } else {
+                    Icon(
+                        painter =
+                            painterResource(
+                                when (authorizationUiMode) {
+                                    DiscordAuthorizationUiMode.Success -> R.drawable.check
+                                    DiscordAuthorizationUiMode.Failure -> R.drawable.close
+                                    DiscordAuthorizationUiMode.Idle -> R.drawable.discord
+                                    DiscordAuthorizationUiMode.Waiting -> R.drawable.discord
+                                },
+                            ),
+                        contentDescription = null,
+                    )
+                }
+            },
+        )
     }
 
     item {
         SwitchPreference(
             title = { Text(stringResource(R.string.enable_discord_rpc)) },
-            description =
-                when {
-                    isLoggedIn && !isAccessTokenExpired -> stringResource(R.string.discord_account_ready)
-                    localIpcAvailable -> stringResource(R.string.discord_local_ipc_available)
-                    else -> stringResource(R.string.discord_login_description)
-                },
             icon = { Icon(painterResource(R.drawable.status), null) },
             checked = discordRpcEnabled,
             onCheckedChange = onDiscordRpcEnabledChange,
+            isEnabled = isLoggedIn,
+        )
+    }
+
+    item {
+        PreferenceEntry(
+            title = { Text(if (isLoggedIn) stringResource(R.string.action_logout) else stringResource(R.string.discord_open_authorization)) },
+            icon = { Icon(painterResource(if (isLoggedIn) R.drawable.logout else R.drawable.login), null) },
+            onClick = onPrimaryAction,
+            isEnabled = primaryActionEnabled,
+        )
+    }
+
+    item(
+        visible = isAccessTokenExpired && authorizationUiMode == DiscordAuthorizationUiMode.Idle,
+    ) {
+        PreferenceEntry(
+            title = { Text(stringResource(R.string.discord_reauthorize_required_title)) },
+            description = stringResource(R.string.discord_reauthorize_required_description),
+            icon = { Icon(painterResource(R.drawable.error), null) },
+            onClick = onReauthorize,
+            isEnabled = primaryActionEnabled,
         )
     }
 }
 
+
+
 @Composable
-internal fun activitySourceLabel(source: ActivitySource): String =
+private fun activitySourceLabel(source: ActivitySource): String =
     when (source) {
         ActivitySource.ARTIST -> stringResource(R.string.artist_name)
         ActivitySource.ALBUM -> stringResource(R.string.album_name)
@@ -757,7 +848,7 @@ internal fun activitySourceLabel(source: ActivitySource): String =
     }
 
 @Composable
-internal fun discordPresenceStatusLabel(value: String): String =
+private fun discordPresenceStatusLabel(value: String): String =
     when (value) {
         "online" -> stringResource(R.string.discord_presence_online)
         "dnd" -> stringResource(R.string.discord_presence_do_not_disturb)
@@ -767,7 +858,7 @@ internal fun discordPresenceStatusLabel(value: String): String =
     }
 
 @Composable
-internal fun discordPlatformLabel(value: String): String =
+private fun discordPlatformLabel(value: String): String =
     when (value) {
         "desktop" -> stringResource(R.string.discord_platform_desktop)
         "xbox" -> stringResource(R.string.discord_platform_xbox)
@@ -781,7 +872,7 @@ internal fun discordPlatformLabel(value: String): String =
     }
 
 @Composable
-internal fun discordActivityTypeLabel(value: String): String =
+private fun discordActivityTypeLabel(value: String): String =
     when (value) {
         "PLAYING" -> stringResource(R.string.discord_activity_type_playing_label)
         "STREAMING" -> stringResource(R.string.discord_activity_type_streaming_label)
@@ -792,7 +883,7 @@ internal fun discordActivityTypeLabel(value: String): String =
     }
 
 @Composable
-internal fun discordImageTypeLabel(value: String): String =
+private fun discordImageTypeLabel(value: String): String =
     when (value.lowercase()) {
         "thumbnail" -> stringResource(R.string.discord_image_album_artwork)
         "artist" -> stringResource(R.string.discord_image_artist_artwork)
@@ -803,7 +894,7 @@ internal fun discordImageTypeLabel(value: String): String =
     }
 
 @Composable
-internal fun discordLargeTextSourceLabel(value: String): String =
+private fun discordLargeTextSourceLabel(value: String): String =
     when (value.lowercase()) {
         "song" -> stringResource(R.string.song_title)
         "artist" -> stringResource(R.string.artist_name)
@@ -813,3 +904,377 @@ internal fun discordLargeTextSourceLabel(value: String): String =
         "dontshow" -> stringResource(R.string.dont_show)
         else -> value
     }
+
+@Composable
+fun EditablePreference(
+    title: String,
+    iconRes: Int,
+    value: String,
+    defaultValue: String,
+    onValueChange: (String) -> Unit,
+    description: String? = null,
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    PreferenceEntry(
+        title = { Text(title) },
+        description = description ?: if (value.isEmpty()) defaultValue else value,
+        icon = { Icon(painterResource(iconRes), null) },
+        trailingContent = {
+            TextButton(onClick = { showDialog = true }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.edit)) }
+        },
+    )
+    if (showDialog) {
+        var text by remember { mutableStateOf(value) }
+        YumaAlertDialog(
+            onDismissRequest = { showDialog = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    onValueChange(if (text.isBlank()) "" else text)
+                    showDialog = false
+                }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }, shapes = ButtonDefaults.shapes()) { Text(stringResource(android.R.string.cancel)) }
+            },
+            title = { Text(stringResource(R.string.edit) + " $title") },
+            text = {
+                TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = { Text(defaultValue) },
+                    singleLine = true,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+fun RichPresence(
+    song: Song?,
+    currentPlaybackTimeMillis: Long = 0L,
+    nameSource: ActivitySource = ActivitySource.APP,
+    detailsSource: ActivitySource = ActivitySource.SONG,
+    stateSource: ActivitySource = ActivitySource.ARTIST,
+    activityType: String = "LISTENING",
+    largeImageType: String = "thumbnail",
+    largeImageCustomUrl: String = "",
+    largeTextSource: String = "album",
+    largeTextCustom: String = "",
+    smallImageType: String = "artist",
+    smallImageCustomUrl: String = "",
+    button1Label: String = "Listen on YouTube Music",
+    button1Enabled: Boolean = true,
+    button1UrlSource: String = "songurl",
+    button1CustomUrl: String = "",
+    button2Label: String = "Go to Ariya",
+    button2Enabled: Boolean = true,
+    button2UrlSource: String = "custom",
+    button2CustomUrl: String = "https://github.com/vickyhubhai/Ariya",
+    isPlaying: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val appName = stringResource(R.string.app_name)
+    val artistNameFallback = stringResource(R.string.artist_name)
+    val albumNameFallback = stringResource(R.string.album_name)
+    val songTitleFallback = stringResource(R.string.song_title)
+    val customLargeTextFallback = stringResource(R.string.custom_large_text)
+
+    fun resolveUrl(
+        source: String,
+        song: Song?,
+        custom: String,
+    ): String? =
+        when (source.lowercase()) {
+            "songurl" -> {
+                song?.song?.id?.let { "https://music.youtube.com/watch?v=$it" }
+            }
+
+            "artisturl" -> {
+                song
+                    ?.artists
+                    ?.firstOrNull()
+                    ?.id
+                    ?.let { "https://music.youtube.com/channel/$it" }
+            }
+
+            "albumurl" -> {
+                song?.discordAlbumMusicUrl()
+            }
+
+            "custom" -> {
+                custom.takeIf { it.isNotBlank() }
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    fun previewSourceValue(source: ActivitySource): String =
+        when (source) {
+            ActivitySource.ARTIST -> song?.artists?.firstOrNull()?.name ?: artistNameFallback
+            ActivitySource.ALBUM -> song?.song?.albumName ?: song?.album?.title ?: albumNameFallback
+            ActivitySource.SONG -> song?.song?.title?.ifBlank { songTitleFallback } ?: songTitleFallback
+            ActivitySource.APP -> appName
+        }
+
+    val previewName = previewSourceValue(nameSource)
+    val previewDetails = previewSourceValue(detailsSource)
+    val previewState = previewSourceValue(stateSource)
+    val previewLargeText =
+        when (largeTextSource.lowercase()) {
+            "song" -> previewSourceValue(ActivitySource.SONG)
+            "artist" -> previewSourceValue(ActivitySource.ARTIST)
+            "album" -> previewSourceValue(ActivitySource.ALBUM)
+            "app" -> appName
+            "custom" -> largeTextCustom.ifBlank { customLargeTextFallback }
+            "dontshow" -> null
+            else -> previewSourceValue(ActivitySource.ALBUM)
+        }
+    val visiblePreviewDetails = previewDetails.takeUnless { it == previewName }
+    val visiblePreviewState =
+        previewState.takeUnless {
+            it == previewName || it == visiblePreviewDetails
+        }
+    val visiblePreviewLargeText =
+        previewLargeText?.takeUnless {
+            it == previewName || it == visiblePreviewDetails || it == visiblePreviewState
+        }
+    val resolvedButton1Url = resolveUrl(button1UrlSource, song, button1CustomUrl)
+    val resolvedButton2Url = resolveUrl(button2UrlSource, song, button2CustomUrl)
+    val activityTypeLabel = discordActivityTypeLabel(activityType)
+
+    PreferenceEntry(
+        modifier = modifier,
+        title = {
+            Text(
+                text = stringResource(R.string.preview),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        },
+        content = {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = MaterialTheme.shapes.medium,
+                shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = activityTypeLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Start,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(Modifier.size(108.dp)) {
+                            val largeImageModel =
+                                when (largeImageType.lowercase()) {
+                                    "thumbnail" -> song?.song?.thumbnailUrl
+                                    "artist" -> song?.artists?.firstOrNull()?.thumbnailUrl
+                                    "appicon" -> "https://raw.githubusercontent.com/vickyhubhai/Ariya/main/assets/ic_launcher.webp"
+                                    "custom" -> largeImageCustomUrl.ifBlank { song?.song?.thumbnailUrl }
+                                    else -> song?.song?.thumbnailUrl
+                                }
+                            AsyncImage(
+                                model = largeImageModel,
+                                contentDescription = null,
+                                modifier =
+                                    Modifier
+                                        .size(96.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .align(Alignment.TopStart)
+                                        .run {
+                                            if (song == null) {
+                                                border(
+                                                    2.dp,
+                                                    MaterialTheme.colorScheme.onSurface,
+                                                    RoundedCornerShape(12.dp),
+                                                )
+                                            } else {
+                                                this
+                                            }
+                                        },
+                            )
+                            val songThumb = song?.song?.thumbnailUrl
+                            val artistThumb = song?.artists?.firstOrNull()?.thumbnailUrl
+                            val smallModel =
+                                when (smallImageType.lowercase()) {
+                                    "thumbnail" -> songThumb
+                                    "artist" -> artistThumb
+                                    "appicon" -> "https://raw.githubusercontent.com/vickyhubhai/Ariya/main/assets/ic_launcher.webp"
+                                    "custom" -> smallImageCustomUrl.takeIf { it.isNotBlank() } ?: songThumb
+                                    "dontshow", "none" -> null
+                                    else -> artistThumb
+                                }
+                            smallModel?.let {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .border(2.dp, MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                                            .padding(2.dp)
+                                            .align(Alignment.BottomEnd),
+                                ) {
+                                    AsyncImage(
+                                        model = it,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(32.dp).clip(CircleShape),
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                        ) {
+                            Text(
+                                text = previewName,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+
+                            visiblePreviewDetails?.let {
+                                Text(
+                                    text = it,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            visiblePreviewState?.let {
+                                Text(
+                                    text = it,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            visiblePreviewLargeText?.let {
+                                Text(
+                                    text = it,
+                                    color = MaterialTheme.colorScheme.tertiary,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            if (song != null) {
+                                SongProgressBar(
+                                    currentTimeMillis = currentPlaybackTimeMillis,
+                                    durationMillis = song.song.duration * 1000L,
+                                    isPlaying = isPlaying,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    AnimatedVisibility(visible = button1Enabled && button1Label.isNotBlank()) {
+                        Button(
+                            enabled = !resolvedButton1Url.isNullOrBlank(),
+                            onClick = {
+                                resolvedButton1Url?.let {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(button1Label)
+                        }
+                    }
+
+                    AnimatedVisibility(visible = button2Enabled && button2Label.isNotBlank()) {
+                        Button(
+                            enabled = !resolvedButton2Url.isNullOrBlank(),
+                            onClick = {
+                                resolvedButton2Url?.let {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)))
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(button2Label)
+                        }
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+fun SongProgressBar(
+    currentTimeMillis: Long,
+    durationMillis: Long,
+    isPlaying: Boolean = false,
+) {
+    var displayedTime by remember { mutableStateOf(currentTimeMillis) }
+
+    LaunchedEffect(isPlaying) {
+        if (isPlaying) {
+            while (isActive) {
+                delay(500)
+                displayedTime += 500
+                if (displayedTime >= durationMillis) {
+                    displayedTime = durationMillis
+                    break
+                }
+            }
+        }
+    }
+
+    val progress =
+        if (durationMillis > 0) {
+            displayedTime.toFloat() / durationMillis
+        } else {
+            0f
+        }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Spacer(modifier = Modifier.height(8.dp))
+        LinearWavyProgressIndicator(
+            progress = { progress.coerceIn(0f, 1f) },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
+        )
+        val context = LocalContext.current
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = makeTimeString(displayedTime, context),
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Start,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                text = makeTimeString(durationMillis, context),
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.End,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}

@@ -45,7 +45,6 @@ import moe.rukamori.archivetune.constants.DiscordUsernameKey
 import moe.rukamori.archivetune.constants.EnableDiscordRPCKey
 import moe.rukamori.archivetune.constants.ListenBrainzEnabledKey
 import moe.rukamori.archivetune.constants.ListenBrainzTokenKey
-import moe.rukamori.archivetune.discord.DiscordIpcPresenceClient
 import moe.rukamori.archivetune.ui.component.IconButton
 import moe.rukamori.archivetune.ui.component.InfoLabel
 import moe.rukamori.archivetune.ui.component.PreferenceEntry
@@ -69,14 +68,12 @@ fun IntegrationScreen(navController: NavController) {
     val discordName = rememberPreference(DiscordNameKey, "").value
     val discordUsername = rememberPreference(DiscordUsernameKey, "").value
     val discordRpcEnabled = rememberPreference(EnableDiscordRPCKey, true).value
-    val localIpcAvailable = remember(context) { DiscordIpcPresenceClient.isAvailable(context) }
 
     val discordSubtitle =
         when {
             discordToken.isNotBlank() && discordUsername.isNotBlank() ->
                 "${discordName.ifBlank { discordUsername }} (@$discordUsername)"
             discordToken.isNotBlank() -> stringResource(R.string.discord_status_connected_badge)
-            localIpcAvailable -> stringResource(R.string.discord_status_local_badge)
             !discordRpcEnabled -> stringResource(R.string.discord_rpc_disconnected)
             else -> stringResource(R.string.not_logged_in)
         }

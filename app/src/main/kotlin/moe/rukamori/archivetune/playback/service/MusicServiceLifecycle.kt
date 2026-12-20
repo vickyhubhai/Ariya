@@ -67,7 +67,6 @@ import moe.rukamori.archivetune.constants.CrossfadeGaplessKey
 import moe.rukamori.archivetune.constants.DeviceMutePlaybackRecoveryVolumeKey
 import moe.rukamori.archivetune.constants.DiscordTokenKey
 import moe.rukamori.archivetune.constants.EnableDiscordRPCKey
-import moe.rukamori.archivetune.discord.toDiscordRpcCustomization
 import moe.rukamori.archivetune.constants.EnableLastFMScrobblingKey
 import moe.rukamori.archivetune.constants.LastFMSessionKey
 import moe.rukamori.archivetune.constants.LastFMUseNowPlaying
@@ -658,17 +657,6 @@ class MusicServiceLifecycle(
                         }
                     }
                 }
-            }
-
-        delegate.dataStore.data
-            .map { it.toDiscordRpcCustomization() }
-            .debounce(250)
-            .distinctUntilChanged()
-            .collectLatest(scope) {
-                delegate.dispatchDiscordSync(
-                    reason = "discord_customization_changed",
-                    force = true,
-                )
             }
 
         delegate.dataStore.data

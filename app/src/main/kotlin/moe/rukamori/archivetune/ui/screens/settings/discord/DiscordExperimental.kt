@@ -1,8 +1,10 @@
 /*
- * Ariya (2026) | by Vicky
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package moe.rukamori.archivetune.ui.screens.settings
@@ -19,8 +21,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import com.ariya.music.R
 import moe.rukamori.archivetune.constants.*
 import moe.rukamori.archivetune.ui.component.EditTextPreference
@@ -55,13 +55,10 @@ fun DiscordExperimental(navController: NavController) {
     val (translatorTargetLang, onTranslatorTargetLangChange) =
         rememberPreference(key = TranslatorTargetLangKey, defaultValue = "ENGLISH")
 
-    val defaultButton1Label = stringResource(R.string.discord_button_default_listen_youtube_music)
-    val defaultButton2Label = stringResource(R.string.discord_button_default_go_to_ariya)
-
     val (button1Label, onButton1LabelChange) =
         rememberPreference(
             key = DiscordActivityButton1LabelKey,
-            defaultValue = defaultButton1Label,
+            defaultValue = stringResource(R.string.discord_button_default_listen_youtube_music),
         )
     val (button1Enabled, onButton1EnabledChange) =
         rememberPreference(
@@ -71,7 +68,7 @@ fun DiscordExperimental(navController: NavController) {
     val (button2Label, onButton2LabelChange) =
         rememberPreference(
             key = DiscordActivityButton2LabelKey,
-            defaultValue = defaultButton2Label,
+            defaultValue = stringResource(R.string.discord_button_default_go_to_ariya),
         )
     val (button2Enabled, onButton2EnabledChange) =
         rememberPreference(
@@ -100,7 +97,6 @@ fun DiscordExperimental(navController: NavController) {
             defaultValue = "https://github.com/vickyhubhai/Ariya",
         )
 
-    val hazeState = remember { HazeState() }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val thresholdPx = remember(density) { with(density) { 48.dp.toPx() } }
@@ -110,17 +106,13 @@ fun DiscordExperimental(navController: NavController) {
         onBackClick = navController::navigateUp,
         onBackLongClick = navController::backToMain,
         scrollable = false,
-        hazeState = hazeState,
         scrollProgress = {
             if (listState.firstVisibleItemIndex > 0) 1f else (listState.firstVisibleItemScrollOffset / thresholdPx).coerceIn(0f, 1f)
         },
     ) { headerPadding ->
         LazyColumn(
             state = listState,
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .hazeSource(hazeState),
+            modifier = Modifier.fillMaxSize(),
             contentPadding =
                 PaddingValues(
                     top = headerPadding.calculateTopPadding() + 8.dp,
@@ -202,7 +194,7 @@ fun DiscordExperimental(navController: NavController) {
                                 icon = { Icon(painterResource(R.drawable.link), null) },
                                 value = button1CustomUrl,
                                 onValueChange = onButton1CustomUrlChange,
-                                isInputValid = { isValidDiscordButtonUrlInput(it) },
+                                isInputValid = { true },
                             )
                         }
 
@@ -243,22 +235,13 @@ fun DiscordExperimental(navController: NavController) {
                                 icon = { Icon(painterResource(R.drawable.link), null) },
                                 value = button2CustomUrl,
                                 onValueChange = onButton2CustomUrlChange,
-                                isInputValid = { isValidDiscordButtonUrlInput(it) },
+                                isInputValid = { true },
                             )
                         }
                     }
                 }
             }
     }
-}
-
-private fun isValidDiscordButtonUrlInput(raw: String): Boolean {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return true
-    if (trimmed.contains(' ')) return false
-    return trimmed.startsWith("https://", ignoreCase = true) ||
-        trimmed.startsWith("http://", ignoreCase = true) ||
-        trimmed.contains('.')
 }
 
 @Composable
@@ -270,7 +253,3 @@ private fun discordExperimentalButtonUrlSourceLabel(value: String): String =
         "custom" -> stringResource(R.string.discord_url_source_custom)
         else -> value
     }
-
-
-
-

@@ -1,13 +1,15 @@
-﻿/*
- * Ariya (2026) | by Vicky
+/*
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.utils
 
 import android.content.Context
-import android.os.SystemClock
 import com.ariya.music.BuildConfig
+import moe.rukamori.archivetune.lyrics.language.LyricsTranslator
 import com.ariya.music.R
 import moe.rukamori.archivetune.constants.DiscordActivityButton1CustomUrlKey
 import moe.rukamori.archivetune.constants.DiscordActivityButton1EnabledKey
@@ -17,6 +19,18 @@ import moe.rukamori.archivetune.constants.DiscordActivityButton2CustomUrlKey
 import moe.rukamori.archivetune.constants.DiscordActivityButton2EnabledKey
 import moe.rukamori.archivetune.constants.DiscordActivityButton2LabelKey
 import moe.rukamori.archivetune.constants.DiscordActivityButton2UrlSourceKey
+import moe.rukamori.archivetune.constants.DiscordActivityDetailsKey
+import moe.rukamori.archivetune.constants.DiscordActivityNameKey
+import moe.rukamori.archivetune.constants.DiscordActivityPlatformKey
+import moe.rukamori.archivetune.constants.DiscordActivityStateKey
+import moe.rukamori.archivetune.constants.DiscordActivityTypeKey
+import moe.rukamori.archivetune.constants.DiscordLargeImageCustomUrlKey
+import moe.rukamori.archivetune.constants.DiscordLargeImageTypeKey
+import moe.rukamori.archivetune.constants.DiscordLargeTextCustomKey
+import moe.rukamori.archivetune.constants.DiscordLargeTextSourceKey
+import moe.rukamori.archivetune.constants.DiscordPresenceStatusKey
+import moe.rukamori.archivetune.constants.DiscordSmallImageCustomUrlKey
+import moe.rukamori.archivetune.constants.DiscordSmallImageTypeKey
 import moe.rukamori.archivetune.constants.EnableTranslatorKey
 import moe.rukamori.archivetune.constants.TranslatorContextsKey
 import moe.rukamori.archivetune.constants.TranslatorTargetLangKey
@@ -27,13 +41,9 @@ import moe.rukamori.archivetune.discord.DiscordOnlineStatus
 import moe.rukamori.archivetune.discord.DiscordPresenceActivity
 import moe.rukamori.archivetune.discord.DiscordPresenceAssets
 import moe.rukamori.archivetune.discord.DiscordPresenceButton
-import moe.rukamori.archivetune.discord.DiscordRpcEngine
-import moe.rukamori.archivetune.discord.DiscordRpcTrack
-import moe.rukamori.archivetune.discord.DiscordRpcUpdateGate
+import moe.rukamori.archivetune.discord.DiscordPresenceTimestamps
 import moe.rukamori.archivetune.discord.DiscordSocialPresenceClient
 import moe.rukamori.archivetune.discord.DiscordStatusDisplayType
-import moe.rukamori.archivetune.discord.discordRpcCustomization
-import moe.rukamori.archivetune.lyrics.language.LyricsTranslator
 import timber.log.Timber
 
 class DiscordRPC(
@@ -41,24 +51,25 @@ class DiscordRPC(
     private val accessToken: String,
 ) {
     companion object {
+        private const val PAUSE_IMAGE_URL =
+            "https://raw.githubusercontent.com/vickyhubhai/Ariya/main/assets/ic_launcher.webp" // legacy pause icon not yet migrated
+        private const val APP_ICON_URL =
+            "https://raw.githubusercontent.com/vickyhubhai/Ariya/main/assets/ic_launcher.webp" // legacy icon
         private const val TAG = "DiscordRPC"
     }
 
     private val translationCache: MutableMap<String, String> = mutableMapOf()
-    private val updateGate = DiscordRpcUpdateGate()
     private var lastSongId: String? = null
 
     fun isRpcRunning(): Boolean = DiscordSocialPresenceClient.isStarted
 
     suspend fun stopActivity() {
-        updateGate.reset()
         DiscordSocialPresenceClient.clearPresence(accessToken).getOrElse {
             Timber.tag(TAG).v(it, "clearPresence failed")
         }
     }
 
     suspend fun closeRPC() {
-        updateGate.reset()
         DiscordSocialPresenceClient.close().getOrElse {
             Timber.tag(TAG).v(it, "close failed")
         }
@@ -68,119 +79,130 @@ class DiscordRPC(
         song: Song,
         currentPlaybackTimeMillis: Long,
         isPaused: Boolean = false,
-        playlistTitle: String = "",
-        isMusicVideo: Boolean = false,
-        force: Boolean = false,
     ) = runCatching {
         if (lastSongId != song.song.id) {
             translationCache.clear()
             DiscordImageResolver.clearCache()
-            updateGate.reset()
             lastSongId = song.song.id
         }
 
-        val appContext = context.applicationContext ?: context
-        val customization = appContext.discordRpcCustomization()
         val translatedMap = translateSongFields(song)
-        val appName = appContext.getString(R.string.app_name)
-        val songTitle = translatedMap["{song}"] ?: song.song.title
-        val artistName =
-            translatedMap["{artist}"]
-                ?: song.artists.joinToString { it.name }.ifBlank { appName }
-        val albumName =
-            translatedMap["{album}"]
-                ?: song.song.albumName
-                ?: song.album?.title
-                ?: ""
+        val appName = context.getString(R.string.app_name)
+        val namePref = context.dataStore[DiscordActivityNameKey] ?: "APP"
+        val detailsPref = context.dataStore[DiscordActivityDetailsKey] ?: "SONG"
+        val statePref = context.dataStore[DiscordActivityStateKey] ?: "ARTIST"
 
-        val track =
-            DiscordRpcTrack(
-                title = songTitle,
-                artist = artistName,
-                album = albumName,
-                durationSeconds = song.song.duration,
-                playlist = playlistTitle,
-                appName = appName,
-            )
-        val fields =
-            DiscordRpcEngine.resolveTextFields(
-                customization = customization,
-                track = track,
-                isPaused = isPaused,
-                pausedLabel = appContext.getString(R.string.discord_paused),
+        val activityName =
+            sourceValue(
+                pref = namePref,
+                song = song,
+                translatedMap = translatedMap,
+                default = appName,
             )
 
-        val resolvedImages = DiscordImageResolver.resolveImagesForSong(appContext, song, isMusicVideo)
-        val thumbnailUrl =
-            resolvedImages.thumbnailResolvedId
-                ?: resolvedImages.thumbnailOriginalUrl
-                ?: song.song.thumbnailUrl
-        val artistUrl =
-            resolvedImages.artistResolvedId
-                ?: resolvedImages.artistOriginalUrl
-                ?: song.artists.firstOrNull()?.thumbnailUrl
-        val appIconUrl = DiscordRpcEngine.APP_ICON_URL
+        val activityDetails =
+            sourceValue(
+                pref = detailsPref,
+                song = song,
+                translatedMap = translatedMap,
+                default = song.song.title.ifBlank { appName },
+            ).toDiscordText(maxLength = 128, fallback = song.song.title.ifBlank { appName })
 
-        val largeImage =
-            DiscordRpcEngine.resolveImageSource(
-                imageType = customization.largeImageType,
-                customUrl = customization.largeImageCustomUrl,
-                customAssetId = customization.largeImageAssetId,
-                thumbnailUrl = thumbnailUrl,
-                artistUrl = artistUrl,
-                fallback = customization.artworkFallback,
-                appIconUrl = appIconUrl,
-            )
-        val smallImageTypeLower = customization.smallImageType.lowercase()
-        val smallImage =
-            if (isPaused && smallImageTypeLower !in setOf("dontshow", "none")) {
-                appIconUrl
-            } else {
-                DiscordRpcEngine.resolveImageSource(
-                    imageType = customization.smallImageType,
-                    customUrl = customization.smallImageCustomUrl,
-                    customAssetId = customization.smallImageAssetId,
-                    thumbnailUrl = thumbnailUrl,
-                    artistUrl = artistUrl,
-                    fallback = customization.artworkFallback,
-                    appIconUrl = appIconUrl,
-                )
-            }
+        val activityState =
+            sourceValue(
+                pref = statePref,
+                song = song,
+                translatedMap = translatedMap,
+                default = song.artists.joinToString { it.name }.ifBlank { appName },
+            ).toDiscordText(maxLength = 128, fallback = appName)
 
         val baseSongUrl = song.youtubeMusicUrl()
+        val resolvedImages = DiscordImageResolver.resolveImagesForSong(context, song)
+        val largeImageType = context.dataStore[DiscordLargeImageTypeKey] ?: "thumbnail"
+        val largeImageCustomUrl = context.dataStore[DiscordLargeImageCustomUrlKey] ?: ""
+        val smallImageType = context.dataStore[DiscordSmallImageTypeKey] ?: "artist"
+        val smallImageCustomUrl = context.dataStore[DiscordSmallImageCustomUrlKey] ?: ""
+
+        val largeImage =
+            when (largeImageType.lowercase()) {
+                "appicon" -> {
+                    APP_ICON_URL
+                }
+
+                else -> {
+                    DiscordImageResolver.buildImageUrl(
+                        imageType = largeImageType,
+                        customUrl = largeImageCustomUrl,
+                        resolvedImages = resolvedImages,
+                        song = song,
+                    )
+                }
+            }
+
+        val smallImage =
+            when {
+                isPaused -> {
+                    PAUSE_IMAGE_URL
+                }
+
+                smallImageType.equals("appicon", ignoreCase = true) -> {
+                    APP_ICON_URL
+                }
+
+                else -> {
+                    DiscordImageResolver.buildImageUrl(
+                        imageType = smallImageType,
+                        customUrl = smallImageCustomUrl,
+                        resolvedImages = resolvedImages,
+                        song = song,
+                    )
+                }
+            }
+
+        val largeText = resolveLargeText(song, translatedMap)
+        val smallText =
+            if (isPaused) {
+                context.getString(R.string.discord_paused)
+            } else {
+                resolveSmallText(song, translatedMap, smallImageType, appName)
+            }
+
         val buttons = resolveButtons(song)
-        val activityType = DiscordActivityType.fromPreference(customization.activityType)
-        val platform = DiscordActivityPlatform.fromPreference(customization.platform)
-        val status = DiscordOnlineStatus.fromPreference(customization.presenceStatus)
-        val applicationId =
-            DiscordRpcEngine.resolveApplicationId(
-                raw = customization.customApplicationId,
-                defaultId = BuildConfig.DISCORD_APPLICATION_ID_LONG,
+        val activityType =
+            DiscordActivityType.fromPreference(
+                context.dataStore[DiscordActivityTypeKey] ?: "LISTENING",
             )
+        val platform =
+            DiscordActivityPlatform.fromPreference(
+                context.dataStore[DiscordActivityPlatformKey] ?: "android",
+            )
+        val status =
+            DiscordOnlineStatus.fromPreference(
+                context.dataStore[DiscordPresenceStatusKey] ?: "online",
+            )
+
         val timestamps =
-            DiscordRpcEngine.buildTimestamps(
-                customization = customization,
-                durationSeconds = song.song.duration,
-                positionMs = currentPlaybackTimeMillis,
-                nowMs = System.currentTimeMillis(),
+            buildTimestamps(
+                song = song,
+                currentPlaybackTimeMillis = currentPlaybackTimeMillis,
                 isPaused = isPaused,
             )
 
         val activity =
             DiscordPresenceActivity(
-                applicationId = applicationId,
-                name = fields.name,
+                applicationId = BuildConfig.DISCORD_APPLICATION_ID_LONG,
+                name = activityName.toDiscordText(maxLength = 128, fallback = appName),
                 type = activityType,
-                details = fields.details,
-                state = fields.state,
+                details = activityDetails,
+                state = activityState,
                 detailsUrl = baseSongUrl.toDiscordUrl(),
                 assets =
                     DiscordPresenceAssets(
-                        largeImage = largeImage.toDiscordImageRef(),
-                        largeText = fields.largeText,
+                        largeImage = largeImage.toDiscordUrl(),
+                        largeText = largeText.toDiscordText(maxLength = 128),
                         largeUrl = largeImage.toDiscordUrl(),
-                        smallImage = smallImage.toDiscordImageRef(),
-                        smallText = fields.smallText,
+                        smallImage = smallImage.toDiscordUrl(),
+                        smallText = smallText.toDiscordText(maxLength = 128),
                         smallUrl = baseSongUrl.toDiscordUrl(),
                     ),
                 buttons = buttons,
@@ -190,140 +212,26 @@ class DiscordRPC(
                 onlineStatus = status,
             )
 
-        val signature = DiscordRpcEngine.activitySignature(activity, includeTimestamps = false)
-        val nowElapsedMs = SystemClock.elapsedRealtime()
-        val minIntervalMs = customization.updateIntervalSeconds * 1000L
-        if (
-            !updateGate.shouldSend(
-                signature = signature,
-                positionMs = currentPlaybackTimeMillis,
-                isPaused = isPaused,
-                force = force,
-                nowElapsedMs = nowElapsedMs,
-                minIntervalMs = minIntervalMs,
-            )
-        ) {
-            Timber.tag(TAG).d("Skipped unchanged Discord presence songId=%s", song.song.id)
-            return@runCatching
-        }
-
         DiscordSocialPresenceClient
             .updatePresence(
-                context = appContext,
                 accessToken = accessToken,
                 activity = activity,
-                refreshMode = customization.refreshMode,
-                updateIntervalSeconds = customization.updateIntervalSeconds,
-                force = force,
             ).getOrThrow()
-
-        updateGate.markSent(
-            signature = signature,
-            positionMs = currentPlaybackTimeMillis,
-            isPaused = isPaused,
-            nowElapsedMs = SystemClock.elapsedRealtime(),
-        )
 
         Timber.tag(TAG).i(
-            "Updated Discord presence via id=%d name=%s details=%s state=%s paused=%s",
-            applicationId,
-            fields.name,
-            fields.details,
-            fields.state,
-            isPaused,
+            "Updated Discord presence via Gateway name=%s details=%s state=%s",
+            activityName,
+            activityDetails,
+            activityState,
         )
-    }
-
-    suspend fun updateIdle(
-        playlistTitle: String = "",
-        force: Boolean = false,
-    ) = runCatching {
-        val appContext = context.applicationContext ?: context
-        val customization = appContext.discordRpcCustomization()
-        val appName = appContext.getString(R.string.app_name)
-        val fields =
-            DiscordRpcEngine.resolveIdleFields(
-                customization = customization,
-                appName = appName,
-                playlist = if (customization.showPlaylist) playlistTitle else "",
-            )
-        val applicationId =
-            DiscordRpcEngine.resolveApplicationId(
-                raw = customization.customApplicationId,
-                defaultId = BuildConfig.DISCORD_APPLICATION_ID_LONG,
-            )
-        val largeImage =
-            if (customization.artworkFallback.equals("none", ignoreCase = true)) {
-                null
-            } else {
-                DiscordRpcEngine.APP_ICON_URL
-            }
-        val activity =
-            DiscordPresenceActivity(
-                applicationId = applicationId,
-                name = fields.name,
-                type = DiscordActivityType.fromPreference(customization.activityType),
-                details = fields.details,
-                state = fields.state,
-                assets =
-                    DiscordPresenceAssets(
-                        largeImage = largeImage.toDiscordImageRef(),
-                        largeText = fields.largeText,
-                        largeUrl = largeImage.toDiscordUrl(),
-                    ),
-                timestamps = moe.rukamori.archivetune.discord.DiscordPresenceTimestamps(),
-                statusDisplayType = DiscordStatusDisplayType.State,
-                supportedPlatforms = DiscordActivityPlatform.fromPreference(customization.platform),
-                onlineStatus = DiscordOnlineStatus.fromPreference(customization.presenceStatus),
-            )
-        val signature = DiscordRpcEngine.activitySignature(activity, includeTimestamps = false)
-        val nowElapsedMs = SystemClock.elapsedRealtime()
-        if (
-            !updateGate.shouldSend(
-                signature = signature,
-                positionMs = 0L,
-                isPaused = true,
-                force = force,
-                nowElapsedMs = nowElapsedMs,
-                minIntervalMs = customization.updateIntervalSeconds * 1000L,
-            )
-        ) {
-            Timber.tag(TAG).d("Skipped unchanged idle Discord presence")
-            return@runCatching
-        }
-        DiscordSocialPresenceClient
-            .updatePresence(
-                context = appContext,
-                accessToken = accessToken,
-                activity = activity,
-                refreshMode = customization.refreshMode,
-                updateIntervalSeconds = customization.updateIntervalSeconds,
-                force = force,
-            ).getOrThrow()
-        updateGate.markSent(
-            signature = signature,
-            positionMs = 0L,
-            isPaused = true,
-            nowElapsedMs = SystemClock.elapsedRealtime(),
-        )
-        Timber.tag(TAG).i("Updated idle Discord presence details=%s state=%s", fields.details, fields.state)
     }
 
     suspend fun refreshActivity(
         song: Song,
         currentPlaybackTimeMillis: Long,
         isPaused: Boolean = false,
-        playlistTitle: String = "",
-        isMusicVideo: Boolean = false,
     ) = runCatching {
-        updateSong(
-            song = song,
-            currentPlaybackTimeMillis = currentPlaybackTimeMillis,
-            isPaused = isPaused,
-            playlistTitle = playlistTitle,
-            isMusicVideo = isMusicVideo,
-            force = true,
-        ).getOrThrow()
+        updateSong(song, currentPlaybackTimeMillis, isPaused).getOrThrow()
     }
 
     private suspend fun translateSongFields(song: Song): Map<String, String> {
@@ -367,6 +275,53 @@ class DiscordRPC(
         }
 
         return translatedMap
+    }
+
+    private fun sourceValue(
+        pref: String,
+        song: Song,
+        translatedMap: Map<String, String>,
+        default: String,
+    ): String =
+        when (pref.uppercase()) {
+            "ARTIST" -> translatedMap["{artist}"] ?: song.artists.joinToString { it.name }.ifBlank { default }
+            "ALBUM" -> translatedMap["{album}"] ?: song.song.albumName ?: song.album?.title ?: default
+            "SONG" -> translatedMap["{song}"] ?: song.song.title.ifBlank { default }
+            "APP" -> context.getString(R.string.app_name)
+            else -> default
+        }
+
+    private suspend fun resolveLargeText(
+        song: Song,
+        translatedMap: Map<String, String>,
+    ): String? =
+        when ((context.dataStore[DiscordLargeTextSourceKey] ?: "album").lowercase()) {
+            "song" -> translatedMap["{song}"] ?: song.song.title
+            "artist" -> translatedMap["{artist}"] ?: song.artists.joinToString { it.name }.takeIf { it.isNotBlank() }
+            "album" -> translatedMap["{album}"] ?: song.song.albumName ?: song.album?.title ?: song.song.title
+            "app" -> context.getString(R.string.app_name)
+            "custom" -> (context.dataStore[DiscordLargeTextCustomKey] ?: "").ifBlank { null }
+            "dontshow" -> null
+            else -> translatedMap["{album}"] ?: song.song.albumName ?: song.album?.title
+        }
+
+    private fun resolveSmallText(
+        song: Song,
+        translatedMap: Map<String, String>,
+        smallImageType: String,
+        appName: String,
+    ): String? {
+        val base =
+            when (smallImageType.lowercase()) {
+                "song" -> translatedMap["{song}"] ?: song.song.title
+                "artist" -> translatedMap["{artist}"] ?: song.artists.joinToString { it.name }.takeIf { it.isNotBlank() }
+                "thumbnail", "album" -> translatedMap["{album}"] ?: song.song.albumName ?: song.album?.title
+                "appicon", "app" -> appName
+                "dontshow", "none" -> null
+                else -> translatedMap["{artist}"] ?: song.artists.joinToString { it.name }.takeIf { it.isNotBlank() }
+            }
+
+        return base?.let { "$it on $appName" }
     }
 
     private suspend fun resolveButtons(song: Song): List<DiscordPresenceButton> {
@@ -425,6 +380,30 @@ class DiscordRPC(
             }
         }?.toDiscordUrl()
 
+    private fun buildTimestamps(
+        song: Song,
+        currentPlaybackTimeMillis: Long,
+        isPaused: Boolean,
+    ): DiscordPresenceTimestamps {
+        if (isPaused) {
+            val pausedStartMs = System.currentTimeMillis() - currentPlaybackTimeMillis.coerceAtLeast(0L)
+            return DiscordPresenceTimestamps(
+                startEpochSeconds = pausedStartMs / 1000L,
+            )
+        }
+
+        val durationSeconds = song.song.duration.toLong()
+        if (isPaused || durationSeconds <= 0L) {
+            return DiscordPresenceTimestamps()
+        }
+
+        val startMs = System.currentTimeMillis() - currentPlaybackTimeMillis.coerceAtLeast(0L)
+        return DiscordPresenceTimestamps(
+            startEpochSeconds = startMs / 1000L,
+            endEpochSeconds = (startMs + durationSeconds * 1000L) / 1000L,
+        )
+    }
+
     private fun String.normalizeUrl(): String? {
         val trimmed = trim()
         if (trimmed.isBlank()) return null
@@ -438,12 +417,17 @@ class DiscordRPC(
         }
     }
 
-    private fun String?.toDiscordUrl(): String? = this?.normalizeUrl()?.take(256)
+    private fun String?.toDiscordText(
+        maxLength: Int,
+        fallback: String? = null,
+    ): String? {
+        val value = this?.trim().orEmpty().ifBlank { fallback?.trim().orEmpty() }
+        return value
+            .takeIf { it.length >= 2 }
+            ?.take(maxLength)
+    }
 
-    // Raw Discord asset IDs (snowflakes / custom asset keys) must pass through unchanged;
-    // only real web URLs are asset-registered by DiscordAssetRegistrar.
-    private fun String?.toDiscordImageRef(): String? =
-        this?.trim()?.takeIf { it.isNotEmpty() }?.take(256)
+    private fun String?.toDiscordUrl(): String? = this?.normalizeUrl()?.take(256)
 
     private fun String.toButtonLabel(): String = trim().take(32).ifBlank { context.getString(R.string.app_name) }
 

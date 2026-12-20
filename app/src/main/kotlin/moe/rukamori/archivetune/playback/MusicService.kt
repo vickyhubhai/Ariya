@@ -923,11 +923,7 @@ class MusicService :
         ProxyAuth.init()
         ensureScopesActive()
         if (
-            dataStore.get(EnableDiscordRPCKey, true) &&
-            (
-                !dataStore.get(DiscordTokenKey, "").isNullOrBlank() ||
-                    moe.rukamori.archivetune.discord.DiscordIpcPresenceClient.isAvailable(this)
-            )
+            dataStore.get(EnableDiscordRPCKey, true) && !dataStore.get(DiscordTokenKey, "").isNullOrBlank()
         ) {
             ensurePresenceManagerInternal(musicStart = false)
         }
@@ -2268,6 +2264,7 @@ private data class PassSettings(
 )
 
 private val passJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
 
 
 

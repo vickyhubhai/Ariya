@@ -1,8 +1,10 @@
-﻿/*
- * Ariya (2026) | by Vicky
+/*
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.playback.discord
 
 import moe.rukamori.archivetune.playback.MusicService
@@ -106,7 +108,6 @@ data class DiscordPresenceInputs(
     val serviceStopping: Boolean = false,
     val playWhenReady: Boolean = isPlaying,
     val playbackState: Int = if (isPlaying) Player.STATE_READY else Player.STATE_IDLE,
-    val localIpcAvailable: Boolean = false,
 )
 
 fun derivePlaybackSemanticState(input: DiscordPresenceInputs): PlaybackSemanticState {
@@ -152,7 +153,7 @@ fun deriveRawDiscordPresenceDecision(
     if (!input.enabled) {
         return DiscordPresenceDecision.Hidden(HiddenReason.Disabled)
     }
-    if (!input.hasToken && !input.localIpcAvailable) {
+    if (!input.hasToken) {
         return DiscordPresenceDecision.Hidden(HiddenReason.NoToken)
     }
 
@@ -381,7 +382,3 @@ fun createTransientSongFromMedia(media: MediaMetadata): Song {
         format = null,
     )
 }
-
-
-
-

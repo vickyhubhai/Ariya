@@ -89,7 +89,6 @@ class MusicRecognitionRepository
                     runCatching { audioRecord.stop() }
                     audioRecord.release()
                     runCatching { mediaProjection?.stop() }
-                    AudioPlaybackCaptureService.stop(context)
                 }
             }
 

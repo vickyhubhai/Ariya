@@ -1,8 +1,10 @@
-﻿/*
- * Ariya (2026) | by Vicky
+/*
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.playback.discord
 
 import moe.rukamori.archivetune.playback.discord.*
@@ -21,7 +23,6 @@ import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.constants.DiscordShowWhenPausedKey
 import moe.rukamori.archivetune.constants.DiscordTokenKey
 import moe.rukamori.archivetune.constants.EnableDiscordRPCKey
-import moe.rukamori.archivetune.discord.DiscordIpcPresenceClient
 import moe.rukamori.archivetune.playback.discord.DiscordPresenceDecision
 import moe.rukamori.archivetune.playback.discord.DiscordPresenceInputs
 import moe.rukamori.archivetune.playback.MusicService
@@ -147,8 +148,6 @@ internal class DiscordSyncOrchestrator(
             val enabled = service.dataStore.get(EnableDiscordRPCKey, true)
             val token = service.dataStore.get(DiscordTokenKey, "")
             val hasToken = token.isNotBlank()
-            val localIpcAvailable =
-                DiscordIpcPresenceClient.isAvailable(service) || DiscordIpcPresenceClient.isConnected
             val showWhenPaused = service.dataStore.get(DiscordShowWhenPausedKey, false)
             val (song, isPlaying, playWhenReady, playbackState) =
                 withContext(Dispatchers.Main.immediate) {
@@ -179,7 +178,6 @@ internal class DiscordSyncOrchestrator(
                 serviceStopping = discordServiceStopping,
                 playWhenReady = playWhenReady,
                 playbackState = playbackState,
-                localIpcAvailable = localIpcAvailable,
             )
             val holdContext = holdController.buildHoldContext(nowMs = System.currentTimeMillis())
             val semanticState = derivePlaybackSemanticState(inputs)
@@ -252,7 +250,3 @@ internal data class Quadruple<A, B, C, D>(
 )
 
 internal class StaleDiscordSyncException : CancellationException("Stale Discord sync request")
-
-
-
-

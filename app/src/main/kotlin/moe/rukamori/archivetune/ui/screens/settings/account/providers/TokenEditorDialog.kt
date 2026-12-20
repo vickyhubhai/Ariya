@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Ariya (2026) | by Vicky
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
@@ -35,7 +35,7 @@ fun TokenEditorDialog(
 ) {
     val text =
         """
-        ***INNERTUBE COOKIE*** =$innerTubeCookie
+        ***ARIYA COOKIE*** =$innerTubeCookie
         ***VISITOR DATA*** =$visitorData
         ***DATASYNC ID*** =$dataSyncId
         ***PO TOKEN*** =${YouTube.poToken.orEmpty()}
@@ -49,6 +49,7 @@ fun TokenEditorDialog(
         onDone = { data ->
             data.split("\n").forEach {
                 when {
+                    it.startsWith("***ARIYA COOKIE*** =") -> onInnerTubeCookieChange(it.substringAfter("="))
                     it.startsWith("***INNERTUBE COOKIE*** =") -> onInnerTubeCookieChange(it.substringAfter("="))
                     it.startsWith("***VISITOR DATA*** =") -> onVisitorDataChange(it.substringAfter("="))
                     it.startsWith("***DATASYNC ID*** =") -> onDataSyncIdChange(it.substringAfter("="))

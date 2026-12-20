@@ -1,8 +1,10 @@
-﻿/*
- * Ariya (2026) | by Vicky
+/*
+ * Ariya (2026) | Adapted by Vicky
+ * YumaPlayer (2026) | Modified work by MuwMix
  * ArchiveTune (2026) | Original work by © Rukamori
  * GPL-3.0 License | Contributors: see git history
  */
+
 package moe.rukamori.archivetune.ui.screens.settings
 
 import android.content.Context
@@ -24,11 +26,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import moe.rukamori.archivetune.db.entities.Song
-import moe.rukamori.archivetune.discord.DiscordIpcPresenceClient
 import moe.rukamori.archivetune.discord.DiscordOAuthRepository
-import moe.rukamori.archivetune.discord.DiscordRpcEngine
 import moe.rukamori.archivetune.discord.DiscordSocialPresenceClient
-import moe.rukamori.archivetune.discord.discordRpcCustomization
 import moe.rukamori.archivetune.utils.DiscordImageResolver
 import moe.rukamori.archivetune.utils.DiscordRPC
 import timber.log.Timber
@@ -112,8 +111,6 @@ object DiscordPresenceManager {
         positionMs: Long,
         isPaused: Boolean,
         isMusicVideo: Boolean = false,
-        playlistTitle: String = "",
-        force: Boolean = false,
     ): Boolean =
         updatePresence(
             context = context,
@@ -122,8 +119,6 @@ object DiscordPresenceManager {
             positionMs = positionMs,
             isPaused = isPaused,
             isMusicVideo = isMusicVideo,
-            playlistTitle = playlistTitle,
-            force = force,
             generation = updateGeneration.incrementAndGet(),
         )
 
@@ -157,8 +152,6 @@ object DiscordPresenceManager {
         positionMs: Long,
         isPaused: Boolean,
         isMusicVideo: Boolean = false,
-        playlistTitle: String = "",
-        force: Boolean = false,
         generation: Long,
     ): Boolean =
         withContext(Dispatchers.IO) {
@@ -171,11 +164,8 @@ object DiscordPresenceManager {
 
                 try {
                     val activeToken = DiscordOAuthRepository.getValidAccessToken(appContext) ?: token
-                    if (activeToken.isBlank() &&
-                        !DiscordIpcPresenceClient.isAvailable(appContext) &&
-                        !DiscordIpcPresenceClient.isConnected
-                    ) {
-                        Timber.tag(LOG_TAG).w("updatePresence skipped because token is missing and IPC is unavailable")
+                    if (activeToken.isBlank()) {
+                        Timber.tag(LOG_TAG).w("updatePresence skipped because token is missing")
                         return@withLock false
                     }
 
@@ -207,18 +197,10 @@ object DiscordPresenceManager {
                             song = song,
                             currentPlaybackTimeMillis = positionMs,
                             isPaused = isPaused,
-                            playlistTitle = playlistTitle,
-                            isMusicVideo = isMusicVideo,
-                            force = force,
                         )
                     if (result.isSuccess) {
                         consecutiveFailures = 0
-                        updateLastTimestamps(
-                            context = appContext,
-                            song = song,
-                            positionMs = positionMs,
-                            isPaused = isPaused,
-                        )
+                        updateLastTimestamps(song = song, positionMs = positionMs, isPaused = isPaused)
                         Timber.tag(LOG_TAG).d("updated presence song=%s paused=%s", song.song.title, isPaused)
                         true
                     } else {
@@ -268,65 +250,15 @@ object DiscordPresenceManager {
         positionMs: Long,
         isPaused: Boolean,
         isMusicVideo: Boolean = false,
-        playlistTitle: String = "",
-        force: Boolean = false,
-    ): Boolean {
-        if (!started.get()) start(context, token)
-        return updatePresence(
+    ): Boolean =
+        updatePresence(
             context = context,
             token = token,
             song = song,
             positionMs = positionMs,
             isPaused = isPaused,
             isMusicVideo = isMusicVideo,
-            playlistTitle = playlistTitle,
-            force = force,
         )
-    }
-
-    suspend fun showIdleNow(
-        context: Context,
-        token: String,
-        playlistTitle: String = "",
-        force: Boolean = false,
-    ): Boolean {
-        if (!started.get()) start(context, token)
-        return showIdleNowInternal(
-            context = context,
-            token = token,
-            playlistTitle = playlistTitle,
-            force = force,
-        )
-    }
-
-    private suspend fun showIdleNowInternal(
-        context: Context,
-        token: String,
-        playlistTitle: String = "",
-        force: Boolean = false,
-    ): Boolean =
-        withContext(Dispatchers.IO) {
-            val appContext = context.applicationContext
-            rpcMutex.withLock {
-                try {
-                    val activeToken = DiscordOAuthRepository.getValidAccessToken(appContext) ?: token
-                    if (activeToken.isBlank() &&
-                        !DiscordIpcPresenceClient.isAvailable(appContext) &&
-                        !DiscordIpcPresenceClient.isConnected
-                    ) {
-                        return@withLock false
-                    }
-                    val rpc = getOrCreateRpc(appContext, activeToken)
-                    rpc.updateIdle(playlistTitle = playlistTitle, force = force).isSuccess
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    consecutiveFailures++
-                    Timber.tag(LOG_TAG).e(error, "showIdleNow failed consecutive=%d", consecutiveFailures)
-                    false
-                }
-            }
-        }
 
     fun setOnTransportInvalidated(listener: ((String) -> Unit)?) {
         DiscordSocialPresenceClient.setOnTransportInvalidated(listener)
@@ -347,13 +279,8 @@ object DiscordPresenceManager {
 
         val activeToken = DiscordOAuthRepository.getValidAccessToken(context) ?: token.orEmpty()
         if (activeToken.isBlank()) {
-            Timber.tag(LOG_TAG).d("clearPresenceLocked without token; clearing local IPC if active")
-            val cleared = runCatching { DiscordSocialPresenceClient.clearPresence(null).isSuccess }.getOrDefault(false)
-            if (cleared) {
-                setLastRpcTimestamps(null, null)
-                consecutiveFailures = 0
-            }
-            return cleared
+            Timber.tag(LOG_TAG).w("clearPresenceLocked skipped because token is missing")
+            return false
         }
 
         Timber.tag(LOG_TAG).d("clearPresenceLocked creating RPC instance for clear")
@@ -365,18 +292,17 @@ object DiscordPresenceManager {
     }
 
     fun stop() {
-        val wasStarted = started.getAndSet(false)
+        if (!started.getAndSet(false)) return
 
-        if (wasStarted) {
-            DiscordSocialPresenceClient.setOnTransportInvalidated(null)
-            scope?.cancel()
-            scope = null
-            lifecycleObserver?.let { observer ->
-                removeLifecycleObserverOnMain(observer)
-            }
-            lifecycleObserver = null
-        }
+        DiscordSocialPresenceClient.setOnTransportInvalidated(null)
         updateGeneration.incrementAndGet()
+        scope?.cancel()
+        scope = null
+
+        lifecycleObserver?.let { observer ->
+            removeLifecycleObserverOnMain(observer)
+        }
+        lifecycleObserver = null
 
         val rpcToClose = rpcInstance
         rpcInstance = null
@@ -404,26 +330,21 @@ object DiscordPresenceManager {
     fun isRunning(): Boolean = started.get()
 
     private fun updateLastTimestamps(
-        context: Context,
         song: Song,
         positionMs: Long,
         isPaused: Boolean,
     ) {
-        val timestamps =
-            DiscordRpcEngine.buildTimestamps(
-                customization = context.discordRpcCustomization(),
-                durationSeconds = song.song.duration,
-                positionMs = positionMs,
-                nowMs = System.currentTimeMillis(),
-                isPaused = isPaused,
-            )
-        setLastRpcTimestamps(
-            timestamps.startEpochSeconds?.times(1000L),
-            timestamps.endEpochSeconds?.times(1000L),
-        )
+        val durationMs =
+            song.song.duration
+                .takeIf { it > 0 }
+                ?.toLong()
+                ?.times(1000L)
+        if (isPaused || durationMs == null) {
+            setLastRpcTimestamps(null, null)
+            return
+        }
+
+        val startMs = System.currentTimeMillis() - positionMs.coerceAtLeast(0L)
+        setLastRpcTimestamps(startMs, startMs + durationMs)
     }
 }
-
-
-
-
