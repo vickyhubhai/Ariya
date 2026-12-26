@@ -5,7 +5,7 @@
  * Only verified facts, official URLs, and codebase-supported features live here.
  */
 
-export const SITE_URL = "https://ariyamusic.app";
+export const SITE_URL = "https://www.ariyamusic.app";
 export const SITE_NAME = "Ariya Music";
 export const BRAND_SHORT_NAME = "Ariya";
 export const SITE_TITLE =

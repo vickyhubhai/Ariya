@@ -8,7 +8,7 @@
           "value": "ariyamusic.us.ci"
         }
       ],
-      "destination": "https://ariyamusic.app/:path*",
+      "destination": "https://www.ariyamusic.app/:path*",
       "permanent": true
     },
     {
@@ -19,7 +19,7 @@
           "value": "ariya-mu.vercel.app"
         }
       ],
-      "destination": "https://ariyamusic.app/:path*",
+      "destination": "https://www.ariyamusic.app/:path*",
       "permanent": true
     }
   ],

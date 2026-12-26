@@ -64,7 +64,7 @@ export default function TermsPage() {
     >
       <LegalH2>Acceptance of these terms</LegalH2>
       <LegalP>
-        By accessing this website (ariyamusic.app) — the official showcase
+        By accessing this website (www.ariyamusic.app) — the official showcase
         and live web player for Ariya by Astrix — you agree to these Terms
         &amp; Conditions. If you do not agree, please do not use the site.
       </LegalP>

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ariyamusic.app/sitemap.xml
+Sitemap: https://www.ariyamusic.app/sitemap.xml

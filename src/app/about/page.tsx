@@ -130,7 +130,7 @@ export default function AboutPage() {
           <li>Android TV &amp; Google TV</li>
           <li>Windows, macOS, and Linux builds via GitHub Releases</li>
           <li>Wear OS builds via GitHub Releases</li>
-          <li>Browser-based live demo player with local audio sandbox (up to 5 tracks) at ariyamusic.app</li>
+          <li>Browser-based live demo player with local audio sandbox (up to 5 tracks) at www.ariyamusic.app</li>
         </LegalList>
 
         <LegalH2>Privacy &amp; open source</LegalH2>
@@ -149,7 +149,7 @@ export default function AboutPage() {
         <LegalH2>Official links</LegalH2>
         <LegalList>
           <li>
-            Website: <LegalLink href={OFFICIAL_LINKS.website}>ariyamusic.app</LegalLink>
+            Website: <LegalLink href={OFFICIAL_LINKS.website}>www.ariyamusic.app</LegalLink>
           </li>
           <li>
             Google Play:{" "}
