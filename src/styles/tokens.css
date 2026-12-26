@@ -64,7 +64,7 @@
   /* Typography Ink Hierarchy */
   --text-primary: #f4f4f5;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-muted: #94949e;
   --text-on-accent: #fafafa;
 
   /* Default Fallback Accent (updated dynamically from active cover via extractDominantColor) */

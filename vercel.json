@@ -5,17 +5,6 @@
       "has": [
         {
           "type": "host",
-          "value": "www.ariyamusic.app"
-        }
-      ],
-      "destination": "https://ariyamusic.app/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
           "value": "ariyamusic.us.ci"
         }
       ],
@@ -35,6 +24,32 @@
     }
   ],
   "headers": [
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
@@ -60,7 +75,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.mzstatic.com https://avatars.githubusercontent.com; media-src 'self' blob: data: https://*.apple.com https://*.mzstatic.com; connect-src 'self' https://api.github.com https://itunes.apple.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.mzstatic.com https://avatars.githubusercontent.com; media-src 'self' blob: data: https://*.apple.com https://*.mzstatic.com; connect-src 'self' https://api.github.com https://itunes.apple.com https://audio-ssl.itunes.apple.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
         }
       ]
     },
