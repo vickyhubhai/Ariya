@@ -98,9 +98,9 @@
   --seekbar-head-glow: color-mix(in srgb, var(--accent) 70%, var(--text-primary));
 
   /* Typography Families (2+1: Display + Body + Tabular Mono) */
-  --font-display: "Doto", "JetBrains Mono", monospace;
-  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-doto), "Doto", "JetBrains Mono", monospace;
+  --font-sans: var(--font-manrope), "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* YDS 2.2 Geometry, Segmented Radii & Gaps */
   --radius-none: 0px;

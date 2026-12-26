@@ -26,7 +26,7 @@ import {
   sectionRevealVariants,
 } from "../motion/motionSystem";
 
-const ARIYA_PORTRAIT_SRC = "assets/mascot/spiderman-in-m-town.jpg";
+const ARIYA_PORTRAIT_SRC = "assets/mascot/spiderman-in-m-town.webp";
 
 export type ReplayIntroShape = SplashShape;
 
@@ -104,7 +104,7 @@ export function HeroDeckSection({
     <section className="relative z-10">
       <motion.div
         variants={sectionRevealVariants}
-        initial="hidden"
+        initial={false}
         animate="visible"
         className="mx-auto max-w-7xl px-5 pt-10 pb-14 sm:px-8 lg:pt-14 lg:pb-18"
       >
@@ -112,7 +112,7 @@ export function HeroDeckSection({
           <div className="flex flex-col gap-6 lg:col-span-7">
             <motion.div
               variants={staggerContainer}
-              initial="hidden"
+              initial={false}
               animate="visible"
               className="space-y-4"
             >
@@ -306,7 +306,7 @@ export function HeroDeckSection({
           <motion.div
             suppressHydrationWarning
             variants={fadeInUpVariants}
-            initial="hidden"
+            initial={false}
             animate="visible"
             className="relative mx-auto flex w-full max-w-[300px] items-end justify-center will-change-transform sm:max-w-[340px] lg:max-w-[400px]"
             style={{ transitionDelay: "0.2s" }}
@@ -327,6 +327,9 @@ export function HeroDeckSection({
                 <img
                   src={ARIYA_PORTRAIT_SRC}
                   alt={t("ariya_portrait_alt")}
+                  width={736}
+                  height={736}
+                  loading="eager"
                   fetchPriority="high"
                   decoding="sync"
                   className="block h-full w-full select-none object-cover object-center"

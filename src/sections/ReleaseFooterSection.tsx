@@ -28,7 +28,7 @@ const LICENSE_URL = "https://github.com/vickyhubhai/Ariya/blob/main/LICENSE";
 const OBTAINIUM_URL =
   "https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/vickyhubhai/Ariya";
 const WEBLATE_URL = "https://hosted.weblate.org/engage/ariya/";
-const ARIYA_CHIBI_WAVE_SRC = "assets/mascot/chibi-wave.png";
+const ARIYA_CHIBI_WAVE_SRC = "assets/mascot/chibi-wave.webp";
 
 interface ReleaseFooterSectionProps {
   onActionClick: () => void;
@@ -232,7 +232,10 @@ export function ReleaseFooterSection({
                   <img
                     src={ARIYA_CHIBI_WAVE_SRC}
                     alt={t("ariya_chibi_wave_alt")}
+                    width={335}
+                    height={400}
                     loading="lazy"
+                    decoding="async"
                     className="ariya-orb-float h-32 w-auto shrink-0 select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] sm:h-36 lg:h-40"
                   />
                 </div>

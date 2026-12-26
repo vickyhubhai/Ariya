@@ -93,7 +93,7 @@ export function TrackCanvasVideo({
       muted
       loop
       playsInline
-      preload={playing && running ? "auto" : "metadata"}
+      preload={playing && running ? "auto" : "none"}
       aria-hidden="true"
       onLoadedData={handleReady}
       onCanPlay={handleReady}

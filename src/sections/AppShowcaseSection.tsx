@@ -20,37 +20,37 @@ interface ShowcaseScreen {
 const SHOWCASE_SCREENS: readonly ShowcaseScreen[] = [
   {
     id: "home-hero",
-    src: "assets/screenshots/46062.jpg",
+    src: "assets/screenshots/46062.webp",
     titleKey: "showcase_01_title",
     descKey: "showcase_01_desc",
   },
   {
     id: "home-feed",
-    src: "assets/screenshots/screen-2.png",
+    src: "assets/screenshots/screen-2.webp",
     titleKey: "showcase_02_title",
     descKey: "showcase_02_desc",
   },
   {
     id: "player-glow",
-    src: "assets/screenshots/46064.jpg",
+    src: "assets/screenshots/46064.webp",
     titleKey: "showcase_03_title",
     descKey: "showcase_03_desc",
   },
   {
     id: "player-immersive",
-    src: "assets/screenshots/46066.jpg",
+    src: "assets/screenshots/46066.webp",
     titleKey: "showcase_04_title",
     descKey: "showcase_04_desc",
   },
   {
     id: "better-lyrics",
-    src: "assets/screenshots/46068.jpg",
+    src: "assets/screenshots/46068.webp",
     titleKey: "showcase_05_title",
     descKey: "showcase_05_desc",
   },
   {
     id: "live-queue",
-    src: "assets/screenshots/46070.jpg",
+    src: "assets/screenshots/46070.webp",
     titleKey: "showcase_06_title",
     descKey: "showcase_06_desc",
   },
@@ -320,7 +320,10 @@ export function AppShowcaseSection({ onInteract }: AppShowcaseSectionProps) {
                     <img
                       src={screen.src}
                       alt={t(screen.titleKey)}
+                      width={332}
+                      height={720}
                       loading="lazy"
+                      decoding="async"
                       className="block aspect-[9/19.5] w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02] select-none"
                     />
                   </div>

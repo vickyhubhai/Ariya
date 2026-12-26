@@ -1,5 +1,30 @@
 import type { Metadata, Viewport } from "next";
+import { Doto, JetBrains_Mono, Manrope } from "next/font/google";
 import "../index.css";
+
+const doto = Doto({
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800"],
+  display: "swap",
+  variable: "--font-doto",
+  preload: true,
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-manrope",
+  preload: true,
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-jetbrains-mono",
+  preload: false,
+});
 import {
   OG_IMAGE_PATH,
   SITE_DESCRIPTION,
@@ -74,17 +99,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-track-accent="1">
+    <html
+      lang="en"
+      data-track-accent="1"
+      className={`${doto.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Doto:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
+          rel="preload"
+          as="image"
+          href="/assets/mascot/spiderman-in-m-town.webp"
+          type="image/webp"
+          fetchPriority="high"
         />
       </head>
       <body>{children}</body>

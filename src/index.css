@@ -242,6 +242,7 @@
 
 .ariya-orb-float {
   animation: ariya-orb-float 9s ease-in-out infinite;
+  will-change: transform;
 }
 
 /* Ambient mesh gradient orb movement */
@@ -262,6 +263,13 @@
 
 .ariya-orb-drift {
   animation: ariya-orb-drift 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Skip rendering/layout work for offscreen below-the-fold sections */
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
 }
 
 /* Ambient glow pulse */

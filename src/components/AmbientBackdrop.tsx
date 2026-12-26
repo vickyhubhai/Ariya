@@ -279,9 +279,31 @@ export function AmbientBackdrop({
 
     window.addEventListener("resize", handleResize);
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    startLoop();
+
+    // Defer ambient canvas loop start until browser is idle after first paint
+    let cancelled = false;
+    const scheduleStart = () => {
+      if (!cancelled) startLoop();
+    };
+    const idleApi = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const idleId =
+      typeof idleApi.requestIdleCallback === "function"
+        ? idleApi.requestIdleCallback(scheduleStart, { timeout: 600 })
+        : null;
+    const fallbackTimer =
+      idleId === null ? window.setTimeout(scheduleStart, 180) : null;
 
     return () => {
+      cancelled = true;
+      if (idleId !== null && typeof idleApi.cancelIdleCallback === "function") {
+        idleApi.cancelIdleCallback(idleId);
+      }
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+      }
       stopLoop();
       window.clearTimeout(colorRefreshTimer);
       window.removeEventListener("resize", handleResize);
@@ -304,7 +326,7 @@ export function AmbientBackdrop({
           loop
           muted
           playsInline
-          preload="auto"
+          preload="none"
           onLoadedData={() => {
             const v = videoRef.current;
             if (v && v.paused && document.visibilityState !== "hidden") {

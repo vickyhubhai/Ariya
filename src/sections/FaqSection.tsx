@@ -9,7 +9,7 @@ import { ScrollReveal } from "../components/ui/ScrollReveal";
 import { t, type LocaleKey } from "../locales/i18n";
 import { staggerItem } from "../motion/motionSystem";
 
-const ARIYA_CHIBI_IDEA_SRC = "assets/mascot/chibi-idea.png";
+const ARIYA_CHIBI_IDEA_SRC = "assets/mascot/chibi-idea.webp";
 
 interface FaqItem {
   id: string;
@@ -53,7 +53,10 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
             <img
               src={ARIYA_CHIBI_IDEA_SRC}
               alt={t("ariya_chibi_idea_alt")}
+              width={374}
+              height={400}
               loading="lazy"
+              decoding="async"
               className="ariya-orb-float mx-auto h-36 w-auto select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] lg:mx-0 lg:h-40"
             />
 

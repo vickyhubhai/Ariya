@@ -5,6 +5,7 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAudioDeck } from "./audio/useAudioDeck";
 import {
@@ -13,27 +14,68 @@ import {
 } from "./components/AmbientBackdrop";
 import { AmbientMeshGradient } from "./components/ui/AmbientMeshGradient";
 import { FloatingMiniPlayer } from "./components/FloatingMiniPlayer";
-import { MobilePlayerSheet } from "./components/MobilePlayerSheet";
 import {
   DEFAULT_PLAYER_CUSTOMIZATION,
   type PlayerCustomizationState,
   type PlayerLook,
 } from "./components/ui/PlayerCustomizationTypes";
-import { AppShowcaseSection } from "./sections/AppShowcaseSection";
 import { DesktopPlayerSection } from "./sections/DesktopPlayerSection";
-import { DownloadPlatformSelector } from "./components/DownloadPlatformSelector";
-import { FaqSection } from "./sections/FaqSection";
 import {
   HeroDeckSection,
   type ReplayIntroShape,
 } from "./sections/HeroDeckSection";
-import {
-  PlayerLooksSection,
-  type LookPresetCard,
-} from "./sections/PlayerLooksSection";
-import { ReleaseFooterSection } from "./sections/ReleaseFooterSection";
-import { SoundEcosystemSection } from "./sections/SoundEcosystemSection";
+import type { LookPresetCard } from "./sections/PlayerLooksSection";
 import { TopBar } from "./sections/TopBar";
+
+const MobilePlayerSheet = dynamic(
+  () =>
+    import("./components/MobilePlayerSheet").then((m) => ({
+      default: m.MobilePlayerSheet,
+    })),
+  { ssr: false }
+);
+const PlayerLooksSection = dynamic(
+  () =>
+    import("./sections/PlayerLooksSection").then((m) => ({
+      default: m.PlayerLooksSection,
+    })),
+  { ssr: true }
+);
+const SoundEcosystemSection = dynamic(
+  () =>
+    import("./sections/SoundEcosystemSection").then((m) => ({
+      default: m.SoundEcosystemSection,
+    })),
+  { ssr: true }
+);
+const AppShowcaseSection = dynamic(
+  () =>
+    import("./sections/AppShowcaseSection").then((m) => ({
+      default: m.AppShowcaseSection,
+    })),
+  { ssr: true }
+);
+const DownloadPlatformSelector = dynamic(
+  () =>
+    import("./components/DownloadPlatformSelector").then((m) => ({
+      default: m.DownloadPlatformSelector,
+    })),
+  { ssr: true }
+);
+const FaqSection = dynamic(
+  () =>
+    import("./sections/FaqSection").then((m) => ({
+      default: m.FaqSection,
+    })),
+  { ssr: true }
+);
+const ReleaseFooterSection = dynamic(
+  () =>
+    import("./sections/ReleaseFooterSection").then((m) => ({
+      default: m.ReleaseFooterSection,
+    })),
+  { ssr: true }
+);
 import { ConstellationIntro } from "./splash/ConstellationIntro";
 import type { SplashShape } from "./splash/splashConfig";
 import {
@@ -317,18 +359,18 @@ export default function App() {
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
         <div
-          className="ariya-orb-float accent-transition absolute -top-32 left-[-8%] h-[420px] w-[420px] rounded-full opacity-22 blur-[110px]"
+          className="ariya-orb-float accent-transition absolute -top-32 left-[-8%] h-[420px] w-[420px] rounded-full opacity-22"
           style={{
             background:
-              "radial-gradient(circle, var(--accent-glow) 0%, transparent 72%)",
+              "radial-gradient(circle, var(--accent-glow) 0%, transparent 68%)",
           }}
         />
         <div
-          className="ariya-orb-float accent-transition absolute top-[45%] right-[-10%] h-[380px] w-[380px] rounded-full opacity-18 blur-[120px]"
+          className="ariya-orb-float accent-transition absolute top-[45%] right-[-10%] h-[380px] w-[380px] rounded-full opacity-18"
           style={{
             animationDelay: "-4.5s",
             background:
-              "radial-gradient(circle, var(--accent-soft) 0%, transparent 72%)",
+              "radial-gradient(circle, var(--accent-soft) 0%, transparent 68%)",
           }}
         />
       </div>
@@ -383,21 +425,33 @@ export default function App() {
           onCoverColorExtracted={handleCoverColorExtracted}
         />
 
-        <PlayerLooksSection
-          activeLook={customization.playerLook}
-          isImmersive={customization.isImmersiveEnabled}
-          onApplyLook={handleApplyLookCard}
-        />
+        <div className="below-fold-section">
+          <PlayerLooksSection
+            activeLook={customization.playerLook}
+            isImmersive={customization.isImmersiveEnabled}
+            onApplyLook={handleApplyLookCard}
+          />
+        </div>
 
-        <SoundEcosystemSection onInteract={deck.triggerClick} />
+        <div className="below-fold-section">
+          <SoundEcosystemSection onInteract={deck.triggerClick} />
+        </div>
 
-        <AppShowcaseSection onInteract={deck.triggerClick} />
+        <div className="below-fold-section">
+          <AppShowcaseSection onInteract={deck.triggerClick} />
+        </div>
 
-        <DownloadPlatformSelector />
+        <div className="below-fold-section">
+          <DownloadPlatformSelector />
+        </div>
 
-        <FaqSection onToggleItem={() => deck.triggerClick(1.04)} />
+        <div className="below-fold-section">
+          <FaqSection onToggleItem={() => deck.triggerClick(1.04)} />
+        </div>
 
-        <ReleaseFooterSection onActionClick={() => deck.triggerClick(1.1)} />
+        <div className="below-fold-section">
+          <ReleaseFooterSection onActionClick={() => deck.triggerClick(1.1)} />
+        </div>
       </main>
 
       <FloatingMiniPlayer
@@ -409,16 +463,18 @@ export default function App() {
         onCoverColorExtracted={handleCoverColorExtracted}
       />
 
-      <MobilePlayerSheet
-        open={mobileSheetOpen}
-        deck={deck}
-        slideDirection={slideDirection}
-        customization={customization}
-        tones={ambientTones}
-        onToggleCustomization={handleToggleCustomization}
-        onSelectLook={handleSelectLook}
-        onClose={() => setMobileSheetOpen(false)}
-      />
+      {mobileSheetOpen && (
+        <MobilePlayerSheet
+          open={mobileSheetOpen}
+          deck={deck}
+          slideDirection={slideDirection}
+          customization={customization}
+          tones={ambientTones}
+          onToggleCustomization={handleToggleCustomization}
+          onSelectLook={handleSelectLook}
+          onClose={() => setMobileSheetOpen(false)}
+        />
+      )}
     </div>
     </MotionConfig>
   );

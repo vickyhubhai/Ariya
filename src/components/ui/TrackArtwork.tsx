@@ -120,6 +120,7 @@ export function TrackArtwork({
         ref={imgRef}
         src={coverUrl}
         alt={alt}
+        decoding="async"
         crossOrigin={/^https?:\/\//i.test(coverUrl) ? "anonymous" : undefined}
         onLoad={runExtraction}
         onError={() => {
