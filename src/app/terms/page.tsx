@@ -11,16 +11,51 @@ import {
   LegalShell,
 } from "../../components/ui/LegalShell";
 
+import {
+  OG_IMAGE_PATH,
+  SITE_NAME,
+  SITE_URL,
+  buildBreadcrumbJsonLd,
+} from "../../lib/seo";
+
+const TERMS_TITLE = "Terms & Conditions — Ariya Music";
+const TERMS_DESCRIPTION =
+  "Terms of use for the Ariya Music website and live web player: open-source GPL-3.0 licensing, acceptable use, third-party content and add-ons, and liability limits.";
+
 export const metadata: Metadata = {
-  title: "Terms & Conditions — Ariya",
-  description:
-    "Terms of use for the Ariya website and live web player: open-source GPL-3.0 licensing, acceptable use, third-party content and add-ons, and liability limits.",
+  title: TERMS_TITLE,
+  description: TERMS_DESCRIPTION,
   alternates: { canonical: "/terms" },
+  openGraph: {
+    title: TERMS_TITLE,
+    description: TERMS_DESCRIPTION,
+    siteName: SITE_NAME,
+    url: `${SITE_URL}/terms`,
+    type: "website",
+    locale: "en_US",
+    images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: "Ariya Music Terms & Conditions" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TERMS_TITLE,
+    description: TERMS_DESCRIPTION,
+    images: [OG_IMAGE_PATH],
+  },
 };
 
 export default function TermsPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Terms & Conditions", path: "/terms" },
+  ]);
+
   return (
-    <LegalShell
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <LegalShell
       kicker="Legal"
       title="Terms & Conditions"
       updated="Last updated · December 19, 2026"
@@ -29,7 +64,7 @@ export default function TermsPage() {
     >
       <LegalH2>Acceptance of these terms</LegalH2>
       <LegalP>
-        By accessing this website (ariyamusic.us.ci) — the official showcase
+        By accessing this website (ariyamusic.app) — the official showcase
         and live web player for Ariya by Astrix — you agree to these Terms
         &amp; Conditions. If you do not agree, please do not use the site.
       </LegalP>
@@ -138,5 +173,6 @@ export default function TermsPage() {
         .
       </LegalP>
     </LegalShell>
+    </>
   );
 }

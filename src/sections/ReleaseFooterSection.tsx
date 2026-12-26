@@ -14,6 +14,7 @@ import { t } from "../locales/i18n";
 import { useGithubStats } from "../utils/useGithubStats";
 import { staggerItemCard } from "../motion/motionSystem";
 import {
+  ABOUT_URL,
   DISCORD_URL,
   INSTAGRAM_URL,
   PLAY_STORE_URL,
@@ -231,6 +232,7 @@ export function ReleaseFooterSection({
                   <img
                     src={ARIYA_CHIBI_WAVE_SRC}
                     alt={t("ariya_chibi_wave_alt")}
+                    loading="lazy"
                     className="ariya-orb-float h-32 w-auto shrink-0 select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] sm:h-36 lg:h-40"
                   />
                 </div>
@@ -314,9 +316,14 @@ export function ReleaseFooterSection({
               {t("footer_links_license")}
             </a>
             <a
+              href={ABOUT_URL}
+              onClick={onActionClick}
+              className="transition-colors hover:text-[var(--text-primary)]"
+            >
+              About
+            </a>
+            <a
               href={PRIVACY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
               onClick={onActionClick}
               className="transition-colors hover:text-[var(--text-primary)]"
             >
@@ -324,8 +331,6 @@ export function ReleaseFooterSection({
             </a>
             <a
               href={TERMS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
               onClick={onActionClick}
               className="transition-colors hover:text-[var(--text-primary)]"
             >

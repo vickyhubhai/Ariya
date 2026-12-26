@@ -327,6 +327,8 @@ export function HeroDeckSection({
                 <img
                   src={ARIYA_PORTRAIT_SRC}
                   alt={t("ariya_portrait_alt")}
+                  fetchPriority="high"
+                  decoding="sync"
                   className="block h-full w-full select-none object-cover object-center"
                 />
                 <div

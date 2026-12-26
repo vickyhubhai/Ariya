@@ -1,0 +1,36 @@
+# Ariya Music
+
+> Ariya is a free, open-source music player (GPL-3.0) by Astrix combining YouTube Music and Spotify modes with word-by-word synced lyrics, Dual-Deck crossfade, 15-band EQ with AutoEq, adaptive glassmorphism UI, and no ads.
+
+## Official Links
+
+- [Website](https://ariyamusic.app/): Official showcase and live browser-based web player.
+- [About Ariya](https://ariyamusic.app/about): Product overview, supported platforms, and verified features.
+- [Google Play](https://play.google.com/store/apps/details?id=com.ariya.music): Official Android release (`com.ariya.music`).
+- [GitHub Repository](https://github.com/vickyhubhai/Ariya): Source code, issue tracker, and documentation.
+- [GitHub Releases](https://github.com/vickyhubhai/Ariya/releases/latest): Direct APK downloads (arm64-v8a / universal, GMS / FOSS) and desktop builds.
+- [Hosted Weblate](https://hosted.weblate.org/engage/ariya/): Community translations.
+- [Discord Community](https://discord.gg/RxctvdG8zR): Official community server.
+- [Privacy Policy](https://ariyamusic.app/privacy): Local-first privacy practices for the website.
+- [Terms & Conditions](https://ariyamusic.app/terms): GPL-3.0 license and terms of use.
+
+## Key Verified Features
+
+- **Hybrid Sources**: YouTube Music and Spotify modes in one app (Spotify mode handles search/playlists while matching audio via YouTube Music up to ~256 kbps AAC/Opus; local FLAC plays natively).
+- **Synced Lyrics**: Word-by-word and line-by-line synchronized lyrics from 6+ sources with romaji, depth blur, TTML support, and tap-to-seek.
+- **Audio Engine**: Dual-Deck crossfade and Automix, 15-band EQ with AutoEq (8,000+ headphones), loudness normalization, bit-perfect USB DAC passthrough (Android 14+), and optional HTTPS FLAC Audio Add-ons.
+- **Customization**: 8 Now Playing layouts (Classic, Vinyl Disc, Cassette Deck, Ambient Halo, Polaroid, Minimal, Immersive Bleed, Lyrics First), adaptive cover-art colors, Ambient Glow, Live Background, and Track Canvas.
+- **Ecosystem**: Listen Together (encrypted room code sync), Live Radio (50,000+ stations), Podcasts with auto-resume, offline downloads, Android Auto, Cast, Smart playlists, Spotify import, Last.fm, ListenBrainz, Discord Rich Presence, Sleep timer, Song recognition, Daily mixes, Replay stories, and Subsonic/local files.
+- **Privacy & Pricing**: Free, open-source under GNU GPL-3.0, zero ads, and no account required to search, listen, read lyrics, or download.
+
+## Supported Platforms
+
+- Android 8.0+ (phones, Google Play & direct APKs)
+- Android TV & Google TV
+- Windows, macOS, Linux (via GitHub Releases)
+- Wear OS (via GitHub Releases)
+- Web live player (`https://ariyamusic.app/`)
+
+## Extended Documentation
+
+- [Full LLM Guide](https://ariyamusic.app/llms-full.txt): Detailed feature breakdown and verified FAQ.

@@ -1,0 +1,17 @@
+{
+  "name": "Ariya Music",
+  "short_name": "Ariya",
+  "description": "Free, open-source music player combining YouTube Music and Spotify modes with word-by-word synced lyrics, Dual-Deck crossfade, 15-band EQ, and adaptive glassmorphism UI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/assets/logo/ariya-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

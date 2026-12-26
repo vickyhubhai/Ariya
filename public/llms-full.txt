@@ -1,0 +1,79 @@
+# Ariya Music — Full Product & Technical Reference
+
+Canonical Website: https://ariyamusic.app/
+License: GNU General Public License v3.0 (GPL-3.0)
+Package ID (Android): `com.ariya.music`
+Source Code: https://github.com/vickyhubhai/Ariya
+Official Google Play Listing: https://play.google.com/store/apps/details?id=com.ariya.music
+Latest Releases: https://github.com/vickyhubhai/Ariya/releases/latest
+Community Discord: https://discord.gg/RxctvdG8zR
+Translations: https://hosted.weblate.org/engage/ariya/
+
+## Overview
+
+Ariya Music (also referred to as Ariya by Astrix) is a free, open-source music player designed for Android 8.0+ with companion builds for Android TV/Google TV, Wear OS, Windows, macOS, Linux, and a live browser-based demo player at https://ariyamusic.app/.
+
+Users can search, stream, read synchronized lyrics, and download music without creating an account. Signing in is optional and only needed to sync playlists and personal libraries via official Google or Spotify WebView sign-in flows.
+
+## Verified Audio Engine & Playback Capabilities
+
+- **Best stream first**: Streams ranked by bitrate and codec with seamless upgrades.
+- **Dual-Deck Crossfade & Automix**: Smooth overlapping transitions between tracks.
+- **15-Band EQ & AutoEq**: Custom DSP tuning plus headphone correction profiles for 8,000+ headphones.
+- **Bit-Perfect USB DAC Passthrough**: Native sample-rate passthrough on Android 14+.
+- **Loudness Normalization**: Balances volume levels across quiet and loud tracks.
+- **Lossless Audio Add-ons**: Supports user-configured HTTPS FLAC endpoints directly between client and endpoint (Ariya does not proxy or host audio add-on traffic).
+- **Local File Playback**: Native playback for FLAC, MP3, OPUS, OGG, M4A, and WAV (up to 5 local tracks per session in the web sandbox player).
+
+## Verified Player Layouts (8 Looks)
+
+1. **Classic**: Framed square cover, title, synced lyrics, and Stardust Seekbar.
+2. **Vinyl Disc**: Spinning record grooves with center cover label.
+3. **Cassette Deck**: Twin rotating tape reels over dimmed album art.
+4. **Ambient Halo**: Circular artwork ringed with a reactive breathing glow.
+5. **Polaroid**: Instant photo card layout with title strip.
+6. **Minimal**: Borderless artwork and streamlined controls.
+7. **Immersive Bleed**: Full-bleed cover art fading seamlessly into controls.
+8. **Lyrics First**: Word-by-word synced lyrics placed front and center.
+
+## Additional Verified Features
+
+- Offline downloads
+- Android Auto support
+- Cast to speakers
+- Smart playlists & Daily mixes
+- Spotify playlist import
+- Last.fm & ListenBrainz scrobbling
+- Discord Rich Presence
+- Sleep timer
+- Song recognition
+- Replay stories
+- Subsonic & local file library support
+- Listen Together (encrypted room code synchronized playback)
+- Live Radio (50,000+ global stations with format/bitrate info)
+- Podcasts with per-episode resume memory
+
+## Frequently Asked Questions (Verified)
+
+### Is it safe to sign in?
+You can search, listen, read lyrics, and download without an account — signing in is only needed to sync your playlists and library. Login opens the official Google or Spotify page in WebView, keeps only your local session token on-device, and never sends credentials anywhere else.
+
+### Which APK should I download (arm64 vs universal / FOSS vs GMS)?
+Get Ariya on Google Play for the official build. For sideloaded variants, pick `arm64-v8a` for most phones from the last 8 years. Use `GMS` on Android devices with Google Play Services, or `FOSS` on de-Googled ROMs like GrapheneOS and LineageOS.
+
+### Can I stream Lossless / FLAC directly from Spotify?
+No. Spotify streams are protected by Widevine DRM, so third-party clients cannot pull raw audio from them. In Spotify Mode, Ariya uses Spotify for search and playlists while matching audio via YouTube Music (up to ~256 kbps AAC / Opus), and plays local FLAC files natively.
+
+### How do I customize visuals or save battery?
+Open the full player and tap the menu icon (`⋮`) to toggle Live Background, Immersive Mode, Ambient Glow, and Inline Lyrics. On older devices, open Settings -> Graphics & Performance to reduce blur or background animations.
+
+### How do I get early updates or help translate?
+Automated nightly builds are available on GitHub Releases and install side-by-side. Community translations are managed on Hosted Weblate at https://hosted.weblate.org/engage/ariya/.
+
+### What platforms are supported and where do I report bugs?
+Ariya is Android-first with web, Windows, Linux, and macOS builds available on GitHub Releases. To report a bug, export logs via Settings -> Debug Logs -> Export logs and attach the `.txt` file to an issue at https://github.com/vickyhubhai/Ariya/issues.
+
+## Important Notes
+
+- The Ariya website (`https://ariyamusic.app/`) has no user accounts, no advertising trackers, and processes local audio files exclusively in-browser via the Web Audio API.
+- Original software is licensed under GNU GPL-3.0. Trademarks, logos, and branding remain property of their respective owners.

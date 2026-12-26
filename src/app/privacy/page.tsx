@@ -11,16 +11,51 @@ import {
   LegalShell,
 } from "../../components/ui/LegalShell";
 
+import {
+  OG_IMAGE_PATH,
+  SITE_NAME,
+  SITE_URL,
+  buildBreadcrumbJsonLd,
+} from "../../lib/seo";
+
+const PRIVACY_TITLE = "Privacy Policy — Ariya Music";
+const PRIVACY_DESCRIPTION =
+  "How the Ariya Music website handles data: no accounts, no server-side storage of personal data, local-only audio processing, and the third-party requests the site makes.";
+
 export const metadata: Metadata = {
-  title: "Privacy Policy — Ariya",
-  description:
-    "How the Ariya website handles data: no accounts, no server-side storage of personal data, local-only audio processing, and the third-party requests the site makes.",
+  title: PRIVACY_TITLE,
+  description: PRIVACY_DESCRIPTION,
   alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: PRIVACY_TITLE,
+    description: PRIVACY_DESCRIPTION,
+    siteName: SITE_NAME,
+    url: `${SITE_URL}/privacy`,
+    type: "website",
+    locale: "en_US",
+    images: [{ url: OG_IMAGE_PATH, width: 1200, height: 630, alt: "Ariya Music Privacy Policy" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: PRIVACY_TITLE,
+    description: PRIVACY_DESCRIPTION,
+    images: [OG_IMAGE_PATH],
+  },
 };
 
 export default function PrivacyPage() {
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Privacy Policy", path: "/privacy" },
+  ]);
+
   return (
-    <LegalShell
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <LegalShell
       kicker="Legal"
       title="Privacy Policy"
       updated="Last updated · December 19, 2026"
@@ -29,7 +64,7 @@ export default function PrivacyPage() {
     >
       <LegalH2>Overview</LegalH2>
       <LegalP>
-        This website (ariyamusic.us.ci) is the official showcase and live web
+        This website (ariyamusic.app) is the official showcase and live web
         player for Ariya by Astrix, an open-source music player. The site has
         no user accounts, no sign-up forms, and no server-side storage of
         personal data. This policy explains what is processed in your browser,
@@ -170,5 +205,6 @@ export default function PrivacyPage() {
         .
       </LegalP>
     </LegalShell>
+    </>
   );
 }

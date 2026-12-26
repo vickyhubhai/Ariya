@@ -1,35 +1,70 @@
 import type { Metadata, Viewport } from "next";
 import "../index.css";
+import {
+  OG_IMAGE_PATH,
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+} from "../lib/seo";
 
 export const viewport: Viewport = {
   themeColor: "#09090b",
   colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export const metadata: Metadata = {
-  title: "Ariya — Open-Source Music Player by Astrix",
-  description:
-    "Ariya by Astrix — Open-source music player with dual-deck crossfade, synced lyrics, audio DSP, and premium glassmorphism UI.",
-  metadataBase: new URL("https://ariyamusic.us.ci"),
+  title: {
+    default: SITE_TITLE,
+    template: "%s | Ariya Music",
+  },
+  description: SITE_DESCRIPTION,
+  keywords: [...SITE_KEYWORDS],
+  applicationName: SITE_NAME,
+  metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: "/",
   },
-  icons: {
-    icon: "./assets/logo/ariya-logo.png",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
+  icons: {
+    icon: "/assets/logo/ariya-logo.png",
+    apple: "/assets/logo/ariya-logo.png",
+  },
+  manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "Ariya — Open-Source Music Player by Astrix",
-    description:
-      "Ariya by Astrix — Open-source music player with dual-deck crossfade, synced lyrics, audio DSP, and premium glassmorphism UI.",
-    siteName: "Ariya",
-    url: "https://ariyamusic.us.ci/",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
+    url: `${SITE_URL}/`,
     type: "website",
+    locale: "en_US",
+    images: [
+      {
+        url: OG_IMAGE_PATH,
+        width: 1200,
+        height: 630,
+        alt: "Ariya Music — Open-source music player with word-by-word synced lyrics and Dual-Deck crossfade",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ariya — Open-Source Music Player by Astrix",
-    description:
-      "Ariya by Astrix — Open-source music player with dual-deck crossfade, synced lyrics, audio DSP, and premium glassmorphism UI.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE_PATH],
   },
 };
 

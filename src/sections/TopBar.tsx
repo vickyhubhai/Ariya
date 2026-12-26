@@ -17,8 +17,9 @@ export const REPO_URL = "https://github.com/vickyhubhai/Ariya";
 export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.ariya.music";
 export const DISCORD_URL = "https://discord.gg/RxctvdG8zR";
 export const INSTAGRAM_URL = "https://www.instagram.com/iamvicky.root/";
-export const PRIVACY_URL = "https://ariyamusic.us.ci/privacy";
-export const TERMS_URL = "https://ariyamusic.us.ci/terms";
+export const ABOUT_URL = "/about";
+export const PRIVACY_URL = "/privacy";
+export const TERMS_URL = "/terms";
 
 interface TopBarProps {
   onNavClick: () => void;

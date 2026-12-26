@@ -53,6 +53,7 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
             <img
               src={ARIYA_CHIBI_IDEA_SRC}
               alt={t("ariya_chibi_idea_alt")}
+              loading="lazy"
               className="ariya-orb-float mx-auto h-36 w-auto select-none object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.65)] lg:mx-0 lg:h-40"
             />
 
@@ -91,8 +92,10 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
                   }`}
                 >
                   <button
+                    id={`faq-btn-${item.id}`}
                     type="button"
                     aria-expanded={isOpen}
+                    aria-controls={`faq-panel-${item.id}`}
                     onClick={() => {
                       onToggleItem();
                       setOpenId((prev) => (prev === item.id ? null : item.id));
@@ -113,6 +116,9 @@ export function FaqSection({ onToggleItem }: FaqSectionProps) {
                   </button>
 
                   <div
+                    id={`faq-panel-${item.id}`}
+                    role="region"
+                    aria-labelledby={`faq-btn-${item.id}`}
                     aria-hidden={!isOpen}
                     className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isOpen

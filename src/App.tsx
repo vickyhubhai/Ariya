@@ -14,7 +14,6 @@ import {
 import { AmbientMeshGradient } from "./components/ui/AmbientMeshGradient";
 import { FloatingMiniPlayer } from "./components/FloatingMiniPlayer";
 import { MobilePlayerSheet } from "./components/MobilePlayerSheet";
-import { CustomCursor } from "./components/ui/CustomCursor";
 import {
   DEFAULT_PLAYER_CUSTOMIZATION,
   type PlayerCustomizationState,
@@ -342,8 +341,6 @@ export default function App() {
         accentColor={accentRevision ? "var(--accent)" : undefined}
       />
 
-      <CustomCursor />
-
       <ConstellationIntro
         key={introRunId}
         active={introActive}
@@ -352,9 +349,16 @@ export default function App() {
         onComplete={handleIntroComplete}
       />
 
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-[var(--radius-full)] focus:border focus:border-[var(--accent)] focus:bg-[var(--bg-canvas)] focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:font-semibold focus:text-[var(--text-primary)] focus:shadow-[var(--elev-3)]"
+      >
+        Skip to main content
+      </a>
+
       <TopBar onNavClick={() => deck.triggerClick(1)} />
 
-      <main className="relative z-10">
+      <main id="main-content" className="relative z-10">
         <HeroDeckSection
           replayShape={replayShape}
           ambientPreset={ambientPreset}

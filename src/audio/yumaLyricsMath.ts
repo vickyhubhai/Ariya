@@ -277,7 +277,7 @@ export function cubicBezierAt(bezier: YumaCubicBezier, x: number): number {
 }
 
 /**
- * Splits a Line-synced line into staggered word chunks matching YumaPlayer's
+ * Splits a Line-synced line into staggered word chunks matching Ariya's
  * `buildLineSyncedParts(line, staggerSec = 0.05)`.
  */
 export function buildLineSyncedParts(
