@@ -76,6 +76,13 @@ const ReleaseFooterSection = dynamic(
     })),
   { ssr: true }
 );
+const CloudFooter = dynamic(
+  () =>
+    import("./components/CloudFooter").then((m) => ({
+      default: m.default,
+    })),
+  { ssr: true }
+);
 import { ConstellationIntro } from "./splash/ConstellationIntro";
 import type { SplashShape } from "./splash/splashConfig";
 import {
@@ -452,6 +459,9 @@ export default function App() {
         <div className="below-fold-section">
           <ReleaseFooterSection onActionClick={() => deck.triggerClick(1.1)} />
         </div>
+
+        {/* Ariya cloud footer — interactive animated brand experience */}
+        <CloudFooter />
       </main>
 
       <FloatingMiniPlayer

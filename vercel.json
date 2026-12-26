@@ -5,17 +5,6 @@
       "has": [
         {
           "type": "host",
-          "value": "www.ariyamusic.app"
-        }
-      ],
-      "destination": "https://ariyamusic.app/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
           "value": "ariyamusic.us.ci"
         }
       ],

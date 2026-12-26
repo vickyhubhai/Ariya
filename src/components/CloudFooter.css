@@ -1,0 +1,43 @@
+@font-face{font-family:Inter;src:url(/assets/footer-cloud/inter-regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url(/assets/footer-cloud/inter-semibold.woff2) format("woff2");font-weight:600;font-display:swap}
+.cloud-footer{font-family:Inter,Arial,sans-serif;color:#fff;background:#416f9a;font-synthesis:none;-webkit-font-smoothing:antialiased;--ink:#edf7ff;isolation:isolate;position:relative;min-height:100vh;min-height:100svh;overflow:hidden}
+.cloud-footer *{box-sizing:border-box}
+.cloud-footer .scene{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:#416f9a url(/assets/footer-cloud/cloud-poster.webp) center 62%/cover no-repeat}
+.cloud-footer .scene-video{display:block;width:100%;height:100%;object-fit:cover;object-position:center 62%}
+.cloud-footer .footer-content{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:3rem;padding:clamp(32px,4.16vw,72px) clamp(28px,4.44vw,80px);font-size:clamp(14px,1.16vw,18px);line-height:1.48}
+.cloud-footer .brand{flex:0 1 auto}
+.cloud-footer .brand-link{display:inline-flex;align-items:center;gap:clamp(10px,1vw,14px);transform-origin:left center;text-decoration:none;color:#fff;transition:transform 400ms cubic-bezier(.22,1,.36,1),opacity 350ms ease}
+.cloud-footer .brand-logo-mark{width:clamp(36px,3.1vw,50px);height:clamp(36px,3.1vw,50px);border-radius:12px}
+.cloud-footer .brand-wordmark{font-family:Inter,Arial,sans-serif;font-weight:600;font-size:clamp(28px,2.4vw,42px);line-height:1;letter-spacing:-.035em;color:#fff}
+.cloud-footer .brand-link:hover,.cloud-footer .brand-link:focus-visible{transform:translateY(-3px) scale(1.035)}
+.cloud-footer .description{margin:clamp(14px,1.45vw,25px) 0 0;color:var(--ink);font-weight:400}
+.cloud-footer .copyright{display:block;margin-top:clamp(20px,1.95vw,34px);font-size:clamp(12px,.97vw,15px);color:rgba(235,247,255,.78)}
+.cloud-footer .footer-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(42px,5.1vw,88px)}
+.cloud-footer .footer-nav section{min-width:0}
+.cloud-footer h2{font-family:Inter,Arial,sans-serif;font-weight:600;font-size:inherit;line-height:1.5;margin:0 0 clamp(10px,1.05vw,16px);letter-spacing:0;color:#fff}
+.cloud-footer ul{list-style:none;margin:0;padding:0;display:grid;gap:clamp(8px,.78vw,13px)}
+.cloud-footer li{line-height:1.4}
+.cloud-footer .footer-nav a{color:rgba(237,247,255,.78);text-decoration:none;display:inline-block;position:relative;white-space:nowrap;transition:color 260ms ease,transform 360ms cubic-bezier(.22,1,.36,1)}
+.cloud-footer .footer-nav a::after{content:"";position:absolute;height:1px;bottom:-3px;left:0;right:0;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform 360ms cubic-bezier(.22,1,.36,1)}
+.cloud-footer .footer-nav a:hover,.cloud-footer .footer-nav a:focus-visible{color:#fff;transform:translateX(4px)}
+.cloud-footer .footer-nav a:hover::after,.cloud-footer .footer-nav a:focus-visible::after{transform:scaleX(1);transform-origin:left}
+.cloud-footer a:focus-visible{outline:1px solid white;outline-offset:5px;border-radius:2px}
+/* Scroll-triggered entrance cascade so the animation always plays when visible */
+.cloud-footer .enter{opacity:0;translate:0 16px;filter:blur(5px)}
+.cloud-footer.is-visible .enter{animation:cloud-footer-enter .85s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(110ms + var(--step,0)*75ms)}
+@keyframes cloud-footer-enter{from{opacity:0;translate:0 16px;filter:blur(5px)}to{opacity:1;translate:0 0;filter:blur(0)}}
+@media(max-width:800px){.cloud-footer .footer-content{gap:2rem;padding:32px 28px}.cloud-footer .footer-nav{column-gap:30px}.cloud-footer .description{max-width:240px}.cloud-footer .desktop-break{display:none}}
+@media(max-width:600px){
+.cloud-footer{min-height:max(100svh,660px)}
+.cloud-footer .footer-content{flex-direction:column;gap:35px;padding:28px 24px}
+.cloud-footer .brand-logo-mark{width:34px;height:34px}
+.cloud-footer .brand-wordmark{font-size:28px}
+.cloud-footer .description{max-width:260px;margin-top:12px}
+.cloud-footer .copyright{margin-top:14px}
+.cloud-footer .footer-nav{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:14px}
+.cloud-footer .footer-nav h2{margin-bottom:9px}
+.cloud-footer .footer-nav ul{gap:8px}
+.cloud-footer .scene{background:var(--sky,#416f9a);transition:background-color 300ms linear}
+.cloud-footer .scene-video{position:absolute;bottom:0;height:66%;object-position:center bottom;mask-image:linear-gradient(to bottom,transparent 0%,#000 18%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 18%)}
+}
+@media(prefers-reduced-motion:reduce){.cloud-footer .enter,.cloud-footer.is-visible .enter{opacity:1;translate:none;filter:none;animation:none}.cloud-footer .footer-nav a,.cloud-footer .footer-nav a::after,.cloud-footer .brand-link{transition:none}.cloud-footer .footer-nav a:hover,.cloud-footer .footer-nav a:focus-visible,.cloud-footer .brand-link:hover{transform:none}}
