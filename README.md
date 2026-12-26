@@ -21,9 +21,9 @@ Licensed under the [GNU General Public License v3.0](LICENSE). Feel free to fork
 - **Product:** Ariya
 - **Brand:** Astrix
 - **Credits:** TerrorBhai & Astrix Team
-- **Website:** https://www.ariyamusic.app/
-- **Privacy:** https://www.ariyamusic.app/privacy
-- **Terms:** https://www.ariyamusic.app/terms
+- **Website:** https://ariyamusic.app/
+- **Privacy:** https://ariyamusic.app/privacy
+- **Terms:** https://ariyamusic.app/terms
 - **Discord:** https://discord.gg/RxctvdG8zR
 - **Instagram:** https://www.instagram.com/iamvicky.root/
 - **Buy Me a Coffee:** https://buymeacoffee.com/terrorbhai

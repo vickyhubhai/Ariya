@@ -64,7 +64,7 @@ export default function PrivacyPage() {
     >
       <LegalH2>Overview</LegalH2>
       <LegalP>
-        This website (www.ariyamusic.app) is the official showcase and live web
+        This website (ariyamusic.app) is the official showcase and live web
         player for Ariya by Astrix, an open-source music player. The site has
         no user accounts, no sign-up forms, and no server-side storage of
         personal data. This policy explains what is processed in your browser,

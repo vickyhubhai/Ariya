@@ -5,10 +5,21 @@
       "has": [
         {
           "type": "host",
+          "value": "www.ariyamusic.app"
+        }
+      ],
+      "destination": "https://ariyamusic.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
           "value": "ariyamusic.us.ci"
         }
       ],
-      "destination": "https://www.ariyamusic.app/:path*",
+      "destination": "https://ariyamusic.app/:path*",
       "permanent": true
     },
     {
@@ -19,7 +30,7 @@
           "value": "ariya-mu.vercel.app"
         }
       ],
-      "destination": "https://www.ariyamusic.app/:path*",
+      "destination": "https://ariyamusic.app/:path*",
       "permanent": true
     }
   ],
@@ -43,6 +54,32 @@
         {
           "key": "Content-Type",
           "value": "application/xml; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
         },
         {
           "key": "Cache-Control",

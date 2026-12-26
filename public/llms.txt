@@ -4,15 +4,15 @@
 
 ## Official Links
 
-- [Website](https://www.ariyamusic.app/): Official showcase and live browser-based web player.
-- [About Ariya](https://www.ariyamusic.app/about): Product overview, supported platforms, and verified features.
+- [Website](https://ariyamusic.app/): Official showcase and live browser-based web player.
+- [About Ariya](https://ariyamusic.app/about): Product overview, supported platforms, and verified features.
 - [Google Play](https://play.google.com/store/apps/details?id=com.ariya.music): Official Android release (`com.ariya.music`).
 - [GitHub Repository](https://github.com/vickyhubhai/Ariya): Source code, issue tracker, and documentation.
 - [GitHub Releases](https://github.com/vickyhubhai/Ariya/releases/latest): Direct APK downloads (arm64-v8a / universal, GMS / FOSS) and desktop builds.
 - [Hosted Weblate](https://hosted.weblate.org/engage/ariya/): Community translations.
 - [Discord Community](https://discord.gg/RxctvdG8zR): Official community server.
-- [Privacy Policy](https://www.ariyamusic.app/privacy): Local-first privacy practices for the website.
-- [Terms & Conditions](https://www.ariyamusic.app/terms): GPL-3.0 license and terms of use.
+- [Privacy Policy](https://ariyamusic.app/privacy): Local-first privacy practices for the website.
+- [Terms & Conditions](https://ariyamusic.app/terms): GPL-3.0 license and terms of use.
 
 ## Key Verified Features
 
@@ -29,8 +29,8 @@
 - Android TV & Google TV
 - Windows, macOS, Linux (via GitHub Releases)
 - Wear OS (via GitHub Releases)
-- Web live player (`https://www.ariyamusic.app/`)
+- Web live player (`https://ariyamusic.app/`)
 
 ## Extended Documentation
 
-- [Full LLM Guide](https://www.ariyamusic.app/llms-full.txt): Detailed feature breakdown and verified FAQ.
+- [Full LLM Guide](https://ariyamusic.app/llms-full.txt): Detailed feature breakdown and verified FAQ.

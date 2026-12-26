@@ -1,6 +1,6 @@
 # Ariya Music — Full Product & Technical Reference
 
-Canonical Website: https://www.ariyamusic.app/
+Canonical Website: https://ariyamusic.app/
 License: GNU General Public License v3.0 (GPL-3.0)
 Package ID (Android): `com.ariya.music`
 Source Code: https://github.com/vickyhubhai/Ariya
@@ -11,7 +11,7 @@ Translations: https://hosted.weblate.org/engage/ariya/
 
 ## Overview
 
-Ariya Music (also referred to as Ariya by Astrix) is a free, open-source music player designed for Android 8.0+ with companion builds for Android TV/Google TV, Wear OS, Windows, macOS, Linux, and a live browser-based demo player at https://www.ariyamusic.app/.
+Ariya Music (also referred to as Ariya by Astrix) is a free, open-source music player designed for Android 8.0+ with companion builds for Android TV/Google TV, Wear OS, Windows, macOS, Linux, and a live browser-based demo player at https://ariyamusic.app/.
 
 Users can search, stream, read synchronized lyrics, and download music without creating an account. Signing in is optional and only needed to sync playlists and personal libraries via official Google or Spotify WebView sign-in flows.
 
@@ -75,5 +75,5 @@ Ariya is Android-first with web, Windows, Linux, and macOS builds available on G
 
 ## Important Notes
 
-- The Ariya website (`https://www.ariyamusic.app/`) has no user accounts, no advertising trackers, and processes local audio files exclusively in-browser via the Web Audio API.
+- The Ariya website (`https://ariyamusic.app/`) has no user accounts, no advertising trackers, and processes local audio files exclusively in-browser via the Web Audio API.
 - Original software is licensed under GNU GPL-3.0. Trademarks, logos, and branding remain property of their respective owners.
