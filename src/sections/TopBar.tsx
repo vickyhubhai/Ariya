@@ -3,7 +3,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Globe } from "lucide-react";
 import { motion, useScroll } from "motion/react";
 import { DotButton } from "../components/ui/DotButton";
 import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
@@ -15,6 +15,7 @@ import { navPillVariants } from "../motion/motionSystem";
 export const RELEASES_URL = "https://github.com/vickyhubhai/Ariya/releases/latest";
 export const REPO_URL = "https://github.com/vickyhubhai/Ariya";
 export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.ariya.music";
+export const WEB_PLAYER_URL = "https://web.ariyamusic.app/";
 export const DISCORD_URL = "https://discord.gg/RxctvdG8zR";
 export const INSTAGRAM_URL = "https://www.instagram.com/iamvicky.root/";
 export const ABOUT_URL = "/about";
@@ -173,7 +174,19 @@ export function TopBar({ onNavClick }: TopBarProps) {
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center gap-2">
+          <DotButton
+            variant="secondary"
+            size="sm"
+            href={WEB_PLAYER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onNavClick}
+            className="hidden sm:inline-flex whitespace-nowrap"
+          >
+            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t("cta_web_player")}</span>
+          </DotButton>
           <DotButton
             variant="primary"
             size="sm"

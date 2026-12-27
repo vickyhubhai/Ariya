@@ -2,9 +2,8 @@
  * Ariya (2026) | Original work by MuwMix / GPL-3.0 License
  */
 
-import { Download, Github, Instagram, Smartphone, Star, Tag } from "lucide-react";
+import { Download, Github, Smartphone, Star, Tag } from "lucide-react";
 import { motion } from "motion/react";
-import { AriyaLogoMark } from "../components/ui/AriyaLogoMark";
 import { DiscordIcon } from "../components/ui/DiscordIcon";
 import { DotButton } from "../components/ui/DotButton";
 import { DotSurface } from "../components/ui/DotSurface";
@@ -14,17 +13,12 @@ import { t } from "../locales/i18n";
 import { useGithubStats } from "../utils/useGithubStats";
 import { staggerItemCard } from "../motion/motionSystem";
 import {
-  ABOUT_URL,
   DISCORD_URL,
-  INSTAGRAM_URL,
   PLAY_STORE_URL,
-  PRIVACY_URL,
   RELEASES_URL,
   REPO_URL,
-  TERMS_URL,
 } from "./TopBar";
 
-const LICENSE_URL = "https://github.com/vickyhubhai/Ariya/blob/main/LICENSE";
 const OBTAINIUM_URL =
   "https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/vickyhubhai/Ariya";
 const WEBLATE_URL = "https://hosted.weblate.org/engage/ariya/";
@@ -244,104 +238,6 @@ export function ReleaseFooterSection({
           </ScrollReveal>
         </div>
       </section>
-
-      <footer className="glass-clear yds-footer-safe-pad border-t border-[var(--border-hairline)] pt-8">
-        {/* Three independent sections on desktop: brand/credits (left),
-            reserved center track for the viewport-centered floating music
-            player (36rem, matching its max width), links (right).
-            Stacks cleanly on mobile/tablet. */}
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center justify-items-center gap-5 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] lg:justify-items-stretch">
-          {/* LEFT: brand lockup + credits */}
-          <div className="flex flex-col items-center gap-1 text-center lg:items-start lg:text-left">
-            <div className="flex items-center gap-2.5">
-              <AriyaLogoMark className="h-7 w-7" />
-              <span className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                {t("brand_name")}
-              </span>
-            </div>
-            <span className="font-mono text-base leading-relaxed text-[var(--text-muted)]">
-              {t("footer_copyright")}
-            </span>
-          </div>
-
-          {/* CENTER: reserved column — the fixed FloatingMiniPlayer is
-              viewport-centered and visually occupies this track in the
-              footer's bottom padding zone, clear of both side sections. */}
-          <div aria-hidden="true" className="hidden lg:block" />
-
-          {/* RIGHT: footer navigation links */}
-          <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 font-mono text-base text-[var(--text-secondary)] lg:justify-end">
-            <a
-              href={RELEASES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
-            >
-              {t("footer_links_releases")}
-            </a>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
-            >
-              {t("footer_links_source")}
-            </a>
-            <a
-              href={DISCORD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onActionClick}
-              className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
-            >
-              <DiscordIcon className="h-[18px] w-[18px]" />
-              <span>Discord</span>
-            </a>
-            <a
-              href={INSTAGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onActionClick}
-              className="accent-transition inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
-            >
-              <Instagram className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-              <span>@iamvicky.root</span>
-            </a>
-            <a
-              href={LICENSE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
-            >
-              {t("footer_links_license")}
-            </a>
-            <a
-              href={ABOUT_URL}
-              onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
-            >
-              About
-            </a>
-            <a
-              href={PRIVACY_URL}
-              onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
-            >
-              {t("footer_links_privacy")}
-            </a>
-            <a
-              href={TERMS_URL}
-              onClick={onActionClick}
-              className="transition-colors hover:text-[var(--text-primary)]"
-            >
-              {t("footer_links_terms")}
-            </a>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

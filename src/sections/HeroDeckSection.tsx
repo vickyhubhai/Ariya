@@ -3,7 +3,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Github, Pause, Play, Sparkles, Star } from "lucide-react";
+import { Download, Github, Globe, Pause, Play, Sparkles, Star } from "lucide-react";
 import {
   AMBIENT_PRESETS,
   type AmbientPreset,
@@ -17,6 +17,7 @@ import {
   RELEASES_URL,
   REPO_URL,
   PLAY_STORE_URL,
+  WEB_PLAYER_URL,
 } from "./TopBar";
 import { motion, useScroll, useTransform } from "motion/react";
 import {
@@ -154,6 +155,18 @@ export function HeroDeckSection({
                 <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t("cta_download_apk")}</span>
               </MagneticButton>
+
+              <DotButton
+                variant="secondary"
+                size="lg"
+                href={WEB_PLAYER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onActionClick(1.06)}
+              >
+                <Globe className="h-4 w-4" aria-hidden="true" />
+                <span>{t("cta_web_player")}</span>
+              </DotButton>
 
               <DotButton
                 variant="secondary"
@@ -369,7 +382,14 @@ export function HeroDeckSection({
             <strong className="font-semibold text-[var(--text-primary)]">Linux</strong>
           </li>
           <li>
-            <strong className="font-semibold text-[var(--text-primary)]">Web</strong> live player
+            <a
+              href={WEB_PLAYER_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-colors hover:text-[var(--text-primary)]"
+            >
+              <strong className="font-semibold text-[var(--text-primary)]">Web</strong> live player
+            </a>
           </li>
           <li>
             <strong className="font-semibold text-[var(--text-primary)]">Lossless</strong> add-ons

@@ -8,6 +8,9 @@
 export const SITE_URL = "https://ariyamusic.app";
 export const SITE_NAME = "Ariya Music";
 export const BRAND_SHORT_NAME = "Ariya";
+export const PUBLISHER_NAME = "Astrix";
+export const DEFAULT_LOCALE = "en";
+export const ALTERNATE_LOCALES = ["en", "hi"] as const;
 export const SITE_TITLE =
   "Ariya Music — Open-Source Music Player with Synced Lyrics & Dual-Deck Crossfade";
 export const SITE_DESCRIPTION =
@@ -208,5 +211,54 @@ export function buildBreadcrumbJsonLd(
       name: item.name,
       item: item.path === "/" ? `${SITE_URL}/` : `${SITE_URL}${item.path}`,
     })),
+  };
+}
+
+/**
+ * hreflang alternates for Next.js metadata `alternates.languages`.
+ * Default (x-default) points to the English canonical; Hindi variant is /hi/.
+ */
+export function buildLanguageAlternates() {
+  return {
+    [DEFAULT_LOCALE]: `${SITE_URL}/`,
+    ...Object.fromEntries(
+      ALTERNATE_LOCALES.filter((l) => l !== DEFAULT_LOCALE).map((l) => [
+        l,
+        `${SITE_URL}/${l}/`,
+      ])
+    ),
+    "x-default": `${SITE_URL}/`,
+  };
+}
+
+/**
+ * Organization schema enriched with contactPoint for brand SEO.
+ */
+export function buildOrganizationJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${SITE_URL}/#organization`,
+    name: SITE_NAME,
+    alternateName: ["Ariya", "Ariya by Astrix"],
+    url: `${SITE_URL}/`,
+    logo: {
+      "@type": "ImageObject",
+      url: LOGO_URL,
+      caption: "Ariya Music logo",
+    },
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      availableIn: ["en", "hi"],
+      url: OFFICIAL_LINKS.github,
+    },
+    sameAs: [
+      OFFICIAL_LINKS.github,
+      OFFICIAL_LINKS.playStore,
+      OFFICIAL_LINKS.discord,
+      OFFICIAL_LINKS.instagram,
+      OFFICIAL_LINKS.weblate,
+    ],
   };
 }

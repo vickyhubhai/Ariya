@@ -20,7 +20,7 @@ const PRODUCT_LINKS: ReadonlyArray<{
   href: string;
   external?: boolean;
 }> = [
-  { label: "Web Player", href: "https://ariya.cc.cd/", external: true },
+  { label: "Web Player", href: "https://web.ariyamusic.app/", external: true },
   {
     label: "Google Play",
     href: "https://play.google.com/store/apps/details?id=com.ariya.music",

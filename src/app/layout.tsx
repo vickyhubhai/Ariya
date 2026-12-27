@@ -32,6 +32,9 @@ import {
   SITE_NAME,
   SITE_TITLE,
   SITE_URL,
+  PUBLISHER_NAME,
+  buildLanguageAlternates,
+  buildOrganizationJsonLd,
 } from "../lib/seo";
 
 export const viewport: Viewport = {
@@ -52,7 +55,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: "/",
+    languages: buildLanguageAlternates(),
   },
+  authors: [{ name: PUBLISHER_NAME, url: SITE_URL }],
+  creator: PUBLISHER_NAME,
+  publisher: PUBLISHER_NAME,
+  category: "music",
   robots: {
     index: true,
     follow: true,
@@ -111,6 +119,12 @@ export default function RootLayout({
           href="/assets/mascot/spiderman-in-m-town.webp"
           type="image/webp"
           fetchPriority="high"
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildOrganizationJsonLd()),
+          }}
         />
       </head>
       <body>{children}</body>

@@ -7,6 +7,7 @@ import {
   SITE_TITLE,
   SITE_URL,
   buildHomeJsonLd,
+  buildBreadcrumbJsonLd,
 } from "../lib/seo";
 
 export const metadata: Metadata = {
@@ -39,12 +40,19 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   const jsonLd = buildHomeJsonLd();
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+  ]);
 
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
       <App />
     </>
